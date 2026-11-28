@@ -537,7 +537,7 @@ class StaffListView(APIView):
 
     def get(self, request):
         if not can_view_inactive_staff(request.user):
-            users = User.objects.filter(
+            users = _staff_details_queryset().filter(
                 is_active=True,
                 approval_status="approved",
             ).order_by("id")
