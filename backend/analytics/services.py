@@ -120,7 +120,7 @@ def get_department_metrics(department_id):
     }
 
 
-def get_dashboard_summary():
+def get_dashboard_summary(user):
     active_cases = Case.objects.filter(
         status=Case.Status.OPEN
     ).count()
@@ -151,14 +151,17 @@ def get_dashboard_summary():
             Q(due_at__lt=timezone.now())
         )
     ).count()
-
-    return {
+    summary ={
         "active_cases": active_cases,
         "pending_tasks": pending_tasks,
         "completed_today": completed_tasks_today,
         "blocked_or_overdue": blocked_or_overdue
     }
 
+    summary["attention_tasks"] = get_attention_tasks()
+    summary["assigned_tasks"] = get_assigned_tasks(user)
+    summary["department_workload"] = get_department_workload()
+    return summary
 
 def get_waiting_time_metrics(department_id=None, tasks=None):
 
@@ -225,3 +228,43 @@ def get_department_bottlenecks(department_id=None, tasks=None):
         "overdue_tasks": overdue_tasks,
         "blocked_or_overdue": blocked_or_overdue
     }
+    
+
+def get_attention_tasks():
+    
+    tasks = Task.objects.filter(status__in=Task.ACTIVE_STATUSES)
+    tasks = tasks.filter(Q(case__priority__in=["high", "urgent"]) | Q(status=Task.Status.BLOCKED) | Q(due_at__lt=timezone.now()))
+    tasks = tasks.order_by("due_at")[:5]
+    return list(tasks.values(
+        "id",
+        "title",
+        "status",
+        "due_at",
+        "case__priority"
+    ))
+
+def get_assigned_tasks(user):
+    tasks = Task.objects.filter(original_assigner=user)
+    tasks = tasks.order_by("-created_at")[:5]
+    
+    return list(tasks.values(
+        "id",
+        "title",
+        "status",
+        "due_at",
+        "current_assignee_id"
+    ))
+    
+def get_department_workload():
+    departments = Department.objects.filter(is_active=True)
+    workload = []
+
+    for department in departments:
+        department_tasks = Task.objects.filter(assigned_department_id=department.id, status__in=Task.ACTIVE_STATUSES).count()
+        workload.append({
+            "department_id": department.id,
+            "name": department.name,
+            "active_tasks": department_tasks
+            })
+
+    return workload

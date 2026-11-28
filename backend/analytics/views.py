@@ -76,4 +76,4 @@ class AnalyticsDashboardAPIView(APIView):
     def get(self, request):
         if not can_view_hospital_analytics(request.user):
             return Response({"detail": "Permission denied."},status=403)
-        return Response(get_dashboard_summary())
+        return Response(get_dashboard_summary(request.user))
