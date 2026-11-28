@@ -98,3 +98,43 @@ export function deactivateStaff(staffId) {
         `/api/auth/admin/users/${staffId}/deactivate/`
     );
 }
+
+export async function getPendingStaff() {
+    const response = await fetch(
+        "/api/auth/registrations/pending/",
+        {
+            method: "GET",
+            credentials: "include",
+        }
+    );
+
+    if (response.status === 403) {
+        return null;
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            `Failed to retrieve pending registrations (${response.status}).`
+        );
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data)) {
+        throw new Error("Invalid pending registrations response.");
+    }
+
+    return data;
+}
+
+export function approveRegistration(staffId) {
+    return postStaffAction(
+        `/api/auth/registrations/${staffId}/approve/`
+    );
+}
+
+export function rejectRegistration(staffId) {
+    return postStaffAction(
+        `/api/auth/registrations/${staffId}/reject/`
+    );
+}

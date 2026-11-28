@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { getStaffMembers } from "../../api/users";
+import {
+    getStaffMembers,
+    getPendingStaff,
+} from "../../api/users";
 
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
@@ -7,6 +10,7 @@ import StatCard from "../../components/common/StatCard";
 import Notifications from "../../components/common/Notifications";
 import StaffDetailsModal from "../../components/users/StaffDetailsModal";
 import StaffActivityModal from "../../components/users/StaffActivityModal";
+import PendingStaffModal from "../../components/users/PendingStaffModal";
 
 import "../../styles/Common.css";
 import "../../styles/Dashboard.css";
@@ -32,6 +36,11 @@ function Users() {
     const [activityAction, setActivityAction] = useState(null);
     const [refreshVersion, setRefreshVersion] = useState(0);
     const [successMessage, setSuccessMessage] = useState("");
+    const [pendingStaff, setPendingStaff] = useState([]);
+    const [pendingLoading, setPendingLoading] = useState(true);
+    const [pendingError, setPendingError] = useState(null);
+    const [canViewPending, setCanViewPending] = useState(false);
+    const [isPendingModalOpen, setIsPendingModalOpen] = useState(false);
 
     useEffect(() => {
         let ignore = false;
@@ -55,6 +64,44 @@ function Users() {
         }
 
         loadStaffMembers();
+
+        return () => {
+            ignore = true;
+        };
+    }, [refreshVersion]);
+
+    useEffect(() => {
+        let ignore = false;
+
+        async function loadPendingStaff() {
+            try {
+                const data = await getPendingStaff();
+
+                if (ignore) {
+                    return;
+                }
+
+                if (data === null) {
+                    setCanViewPending(false);
+                    setPendingStaff([]);
+                    setIsPendingModalOpen(false);
+                } else {
+                    setCanViewPending(true);
+                    setPendingStaff(data);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setPendingStaff([]);
+                    setPendingError(err.message);
+                }
+            } finally {
+                if (!ignore) {
+                    setPendingLoading(false);
+                }
+            }
+        }
+
+        loadPendingStaff();
 
         return () => {
             ignore = true;
@@ -153,6 +200,10 @@ function Users() {
         setError(null);
         setOpenMenuId(null);
 
+        setPendingLoading(true);
+        setPendingError(null);
+        setPendingStaff([]);
+
         setRefreshVersion((previousVersion) =>
             previousVersion + 1
         );
@@ -160,6 +211,24 @@ function Users() {
 
     function handleActivitySuccess(message) {
         setActivityAction(null);
+        setSuccessMessage(message);
+        refreshStaffDirectory();
+    }
+
+    function openPendingModal() {
+        setOpenMenuId(null);
+        setIsPendingModalOpen(true);
+    }
+
+    function closePendingModal() {
+        setIsPendingModalOpen(false);
+
+        document
+            .getElementById("users-pending-trigger")
+            ?.focus();
+    }
+
+    function handleRegistrationSuccess(message) {
         setSuccessMessage(message);
         refreshStaffDirectory();
     }
@@ -172,10 +241,48 @@ function Users() {
                 <Topbar />
 
                 <main className="cf-main">
-                    <section className="cf-hero">
+                    <section className="cf-hero users-hero">
                         <div className="cf-hero-copy">
                             <h1>Users Management</h1>
                             <p>Manage hospital staff accounts.</p>
+                        </div>
+
+                        <div className="users-hero-actions">
+
+                            {canViewPending && (
+                                <button
+                                    type="button"
+                                    id="users-pending-trigger"
+                                    className="users-pending-button"
+                                    onClick={openPendingModal}
+                                >
+                                    <span className="material-symbols-outlined">
+                                        person_add
+                                    </span>
+
+                                    <span>Pending Staff Approvals</span>
+
+                                    <span className="users-pending-count">
+                                        {pendingLoading || pendingError
+                                            ? "—"
+                                            : pendingStaff.length}
+                                    </span>
+                                </button>
+                            )}
+
+                            {!canViewPending && pendingError && (
+                                <div className="users-pending-error" role="alert">
+                                    {pendingError}
+
+                                    <button
+                                        type="button"
+                                        onClick={refreshStaffDirectory}
+                                    >
+                                        Retry
+                                    </button>
+                                </div>
+                            )}
+
                         </div>
                     </section>
 
@@ -444,6 +551,18 @@ function Users() {
                     action={activityAction.action}
                     onClose={closeActivityModal}
                     onSuccess={handleActivitySuccess}
+                />
+            )}
+
+            {isPendingModalOpen && canViewPending && (
+                <PendingStaffModal
+                    pendingStaff={pendingStaff}
+                    loading={pendingLoading}
+                    error={pendingError}
+                    onClose={closePendingModal}
+                    onRetry={refreshStaffDirectory}
+                    onSuccess={handleRegistrationSuccess}
+                    getInitials={getInitials}
                 />
             )}
         </div>
