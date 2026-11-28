@@ -4,7 +4,7 @@ import Register from "./pages/auth/Register.jsx";
 import Dashboard from "./pages/dashboard/Dashboard.jsx";
 import CasesList from "./pages/cases/CasesList.jsx";
 import CreateCase from "./pages/cases/CreateCase.jsx";
-// import MyTasks from "./pages/my-tasks/MyTasks.jsx";
+import MyTasks from "./pages/my-tasks/MyTasks.jsx";
 
 function App() {
   return (
