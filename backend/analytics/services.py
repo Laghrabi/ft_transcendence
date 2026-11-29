@@ -3,6 +3,7 @@ from accounts.models import User
 from organizations.models import Department, DepartmentMembership
 from django.utils import timezone
 from django.db.models import Q
+from accounts.permissions import can_view_hospital_analytics , can_view_department_analytics
 
 
 def get_analytics_summary(department_id=None, start_date=None, end_date=None):
@@ -121,36 +122,28 @@ def get_department_metrics(department_id):
 
 
 def get_dashboard_summary(user):
-    active_cases = Case.objects.filter(
-        status=Case.Status.OPEN
-    ).count()
-
-    pending_tasks = Task.objects.filter(
-        status__in=[
-            Task.Status.ASSIGNED,
-            Task.Status.IN_PROGRESS
-        ]
-    ).count()
-
+    
+    if can_view_hospital_analytics(user):
+        tasks = Task.objects.all()
+        cases = Case.objects.all()
+        departments = Department.objects.filter(is_active=True)
+        
+    else :
+        department_ids = DepartmentMembership.objects.filter(user=user).values_list("department_id", flat=True)
+        departments = Department.objects.filter(id__in=department_ids,is_active=True)
+        allowed_department_ids = [department.id for department in departments if can_view_department_analytics(user, department)]
+        #here i check the allowed department in the all department the user belong to 
+        departments = departments.filter(id__in=allowed_department_ids,is_active=True)
+        tasks = Task.objects.filter(assigned_department_id__in=allowed_department_ids)
+        cases = Case.objects.filter(lead_department_id__in=allowed_department_ids)
+        
+        
+    active_cases = cases.filter(status=Case.Status.OPEN).count()
+    pending_tasks = tasks.filter(status__in=[Task.Status.ASSIGNED,Task.Status.IN_PROGRESS]).count()
     today = timezone.localdate()
-
-    completed_tasks_today = Task.objects.filter(
-        completed_at__date=today,
-        status=Task.Status.COMPLETED
-    ).count()
-
-    blocked_or_overdue = Task.objects.filter(
-        Q(status=Task.Status.BLOCKED)
-        |
-        (
-            Q(status__in=[
-                Task.Status.ASSIGNED,
-                Task.Status.IN_PROGRESS
-            ])
-            &
-            Q(due_at__lt=timezone.now())
-        )
-    ).count()
+    completed_tasks_today = tasks.filter(completed_at__date=today,status=Task.Status.COMPLETED).count()
+    blocked_or_overdue = tasks.filter(Q(status=Task.Status.BLOCKED)|(Q(status__in=[Task.Status.ASSIGNED,Task.Status.IN_PROGRESS])& Q(due_at__lt=timezone.now()))).count()
+    
     summary ={
         "active_cases": active_cases,
         "pending_tasks": pending_tasks,
@@ -158,9 +151,9 @@ def get_dashboard_summary(user):
         "blocked_or_overdue": blocked_or_overdue
     }
 
-    summary["attention_tasks"] = get_attention_tasks()
-    summary["assigned_tasks"] = get_assigned_tasks(user)
-    summary["department_workload"] = get_department_workload()
+    summary["attention_tasks"] = get_attention_tasks(tasks)
+    summary["assigned_tasks"] = get_assigned_tasks(user, tasks)
+    summary["department_workload"] = get_department_workload(departments, tasks)
     return summary
 
 def get_waiting_time_metrics(department_id=None, tasks=None):
@@ -230,9 +223,9 @@ def get_department_bottlenecks(department_id=None, tasks=None):
     }
     
 
-def get_attention_tasks():
+def get_attention_tasks(tasks):
     
-    tasks = Task.objects.filter(status__in=Task.ACTIVE_STATUSES)
+    tasks = tasks.filter(status__in=Task.ACTIVE_STATUSES)
     tasks = tasks.filter(Q(case__priority__in=["high", "urgent"]) | Q(status=Task.Status.BLOCKED) | Q(due_at__lt=timezone.now()))
     tasks = tasks.order_by("due_at")[:5]
     return list(tasks.values(
@@ -243,8 +236,8 @@ def get_attention_tasks():
         "case__priority"
     ))
 
-def get_assigned_tasks(user):
-    tasks = Task.objects.filter(original_assigner=user)
+def get_assigned_tasks(user, tasks):
+    tasks = tasks.filter(original_assigner=user)
     tasks = tasks.order_by("-created_at")[:5]
     
     return list(tasks.values(
@@ -255,12 +248,11 @@ def get_assigned_tasks(user):
         "current_assignee_id"
     ))
     
-def get_department_workload():
-    departments = Department.objects.filter(is_active=True)
+def get_department_workload(departments, tasks):
     workload = []
 
     for department in departments:
-        department_tasks = Task.objects.filter(assigned_department_id=department.id, status__in=Task.ACTIVE_STATUSES).count()
+        department_tasks = tasks.filter(assigned_department_id=department.id, status__in=Task.ACTIVE_STATUSES).count()
         workload.append({
             "department_id": department.id,
             "name": department.name,
