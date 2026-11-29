@@ -1,9 +1,10 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
+import { getDepartments } from "../../api/auth";
 import "../../styles/Dashboard.css";
 import "../../styles/CasesList.css";
 
@@ -14,6 +15,33 @@ export default function CasesList() {
   const [readStatus, setReadStatus] = useState({});
 
   const notificationButton = useRef(null);
+
+  const [departments, setDepartments] = useState();
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadDepartments() {
+      try {
+        const data = await getDepartments();
+        if (!Array.isArray(data)) throw new Error("Invalid department list");
+
+        if (active) setDepartments(data);
+      } catch {
+        if (active) setDepartments(null);
+      }
+    }
+
+    loadDepartments();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  let departmentMessage = "All Departments";
+  if (departments === undefined) departmentMessage = "Loading departments…";
+  else if (departments === null) departmentMessage = "Departments unavailable";
+  else if (!departments.length) departmentMessage = "No departments available";
 
   function retryNotifications() {
     setNotificationStatus("loading");
@@ -185,9 +213,12 @@ export default function CasesList() {
                 <select
                   key={label}
                   aria-label={`Filter by ${label.toLowerCase()}`}
-                  disabled
+                  disabled={label !== "Departments" || !departments?.length}
                 >
-                  <option>All {label}</option>
+                  <option value="">{label === "Departments" ? departmentMessage : `All ${label}`}</option>
+                  {label === "Departments" && departments?.map((department) => (
+                    <option key={department.id} value={department.id}>{department.name}</option>
+                  ))}
                 </select>
               ))}
             </div>

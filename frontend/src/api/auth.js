@@ -104,3 +104,12 @@ export async function getRoles() {
 
   return readResponse(response);
 }
+
+export async function getDepartmentMemberships(departmentId) {
+  const query = new URLSearchParams({ department_id: departmentId });
+  const response = await authFetch(`/api/auth/memberships/?${query}`, {
+    credentials: "include",
+  });
+
+  return readResponse(response);
+}

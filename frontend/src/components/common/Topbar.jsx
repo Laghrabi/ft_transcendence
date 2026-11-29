@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getCurrentUser } from "../../api/auth";
 import "../../styles/Common.css";
 
-export default function Topbar({ children }) {
+export default function Topbar({ children, onProfileLoaded }) {
   const [profile, setProfile] = useState(null);
   const [profileMessage, setProfileMessage] = useState("Loading profile…");
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -18,11 +18,13 @@ export default function Topbar({ children }) {
         }
         if (active) {
           setProfile(user);
+          onProfileLoaded?.(user);
           setProfileMessage("");
         }
       } catch {
         if (active) {
           setProfileMessage("Profile unavailable");
+          onProfileLoaded?.(null);
         }
       }
     }
@@ -31,7 +33,7 @@ export default function Topbar({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [onProfileLoaded]);
 
   return (
     <header className="cf-topbar">
