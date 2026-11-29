@@ -36,6 +36,7 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -49,6 +50,7 @@ INSTALLED_APPS = [
     "audit.apps.AuditConfig",
     "organizations.apps.OrganizationsConfig",
     'collaboration.apps.CollaborationConfig',
+    "analytics.apps.AnalyticsConfig",
     'workflow',
 ]
 
@@ -80,6 +82,7 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+ASGI_APPLICATION = "config.asgi.application"
 
 
 # Database
@@ -138,6 +141,25 @@ STATIC_URL = 'static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+
+# import os
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [
+                {
+                    "address": (
+                        f"redis://{os.getenv('REDIS_HOST', 'redis')}:"
+                        f"{os.getenv('REDIS_PORT', '6379')}/0"
+                    ),
+                    "socket_timeout": None,
+                }
+            ],
+        },
+    },
+}
 AUTH_USER_MODEL = "accounts.User"
 
 if DEBUG:
@@ -155,3 +177,4 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
 }
+AUTH_USER_MODEL = "accounts.User"

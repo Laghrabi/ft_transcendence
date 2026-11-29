@@ -3,13 +3,25 @@ from rest_framework.test import APITestCase
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework import status
-from .models import Case, Comment
+from .models import  Comment, Notification
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APITestCase
-from .models import Notification
 from django.test import TestCase
 from collaboration.services.notifications import create_notification
+from collaboration.services.events import handle_event
+from django.test import TestCase
+from django.contrib.auth.models import AnonymousUser
+from channels.testing import WebsocketCommunicator
+from collaboration.consumers import NotificationConsumer
+from channels.layers import get_channel_layer
+import json
+from asgiref.sync import async_to_sync
+from asgiref.sync import sync_to_async
+from django.db import transaction
+from workflow.models import Case
+from django.test import TransactionTestCase
+from channels.db import database_sync_to_async
 
 
 # class CommentAPITests(APITestCase):
@@ -362,18 +374,146 @@ from collaboration.services.notifications import create_notification
 
 
 
-class NotificationServiceTests(TestCase):
+# class NotificationServiceTests(TestCase):
 
+#     def test_create_notification(self):
+#         User = get_user_model()
+#         self.user = User.objects.create_user(
+#             username="salma",
+#             password="test_password_123!"
+#         )
+#         notification = create_notification(recipient= self.user, message="task from case 2")
+#         self.assertEqual(notification.recipient, self.user)
+#         self.assertFalse(notification.is_read)
+
+class EventHandlerTests(TestCase):
     def test_create_notification(self):
         User = get_user_model()
-        self.user = User.objects.create_user(
-            username="salma",
+        user = User.objects.create_user(
+            email="mam@example.com",
+            name="mam",
             password="test_password_123!"
         )
-        notification = create_notification(recipient= self.user, message="task from case 2")
-        self.assertEqual(notification.recipient, self.user)
-        self.assertFalse(notification.is_read)
-        
+        with self.assertRaises(ValueError):
+            handle_event(event_type="gt", recipient=user, task_id=1)
+
+        self.assertEqual(Notification.objects.count(), 0)
+        notification = handle_event(event_type="case.completed", recipient= user, case_id=1)
+        self.assertEqual(notification.recipient, user)
+        self.assertEqual(Notification.objects.count(), 1)
+        self.assertIn("1", notification.message)
+        # self.assertIsNone(notification)
+
+
+
+
+
+class NotificationConsumerTests(TransactionTestCase):
+
+    async def test_anonymous_connection_rejected(self):
+        communicator = WebsocketCommunicator(NotificationConsumer.as_asgi(),"/ws/notifications/")
+
+        communicator.scope["user"] = AnonymousUser()
+
+        connected, _ = await communicator.connect()
+
+        self.assertFalse(connected)
+
+    def setUp(self):
+        User = get_user_model()
+        self.sara = User.objects.create_user(
+            email="salma@example.com",
+            name="Salma",
+            password="test_password_123!"
+        )
+        self.hamza = User.objects.create_user(
+            email="hamza@example.com",
+            name="hamza",
+            password="test_password_123!"
+        )
+    def create_and_broadcast(self):
+        return create_notification(
+        recipient=self.sara,
+        message="Task 12 was assigned to you"
+    )
+    async def test_realtime_notification_is_private(self):
+        com = WebsocketCommunicator(
+            NotificationConsumer.as_asgi(),
+            "/ws/notifications/"
+        )
+        com_hamza = WebsocketCommunicator(NotificationConsumer.as_asgi(), "/ws/notifications/")
+    
+        com.scope["user"] = self.sara
+        com_hamza.scope["user"] = self.hamza
+
+        connected_sara, _ = await com.connect()
+        connected_hamza, _ = await com_hamza.connect()
+
+        self.assertTrue(connected_sara)
+        self.assertTrue(connected_hamza)
+
+    
+        try:
+            # Create a database notification and broadcast it through Redis
+            notification = await database_sync_to_async(self.create_and_broadcast)()
+    
+            # Receive the message sent by the Consumer
+            response = await com.receive_from(timeout=2)
+            self.assertTrue(await com_hamza.receive_nothing(timeout=0.3))
+            data = json.loads(response)
+    
+            # Verify the received message
+            self.assertEqual(data["type"], "notification")
+            self.assertEqual(data["message"], notification.message)
+    
+        finally:
+            if connected_sara:
+                await com.disconnect()
+            if connected_hamza:
+                await com_hamza.disconnect()
+        # async def test_realtime_notification_received(self):
+
+
+
+
+class NotificationRollbackTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.sara = User.objects.create_user(
+            email="salma@example.com",
+            name="Salma",
+            password="test_password_123!"
+        )
+
+    def test_rollback_does_not_broadcast(self):
+        message = "ROLLBACK_TEST_001"
+
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            with self.assertRaises(ValueError):
+                with transaction.atomic():
+                    create_notification(
+                        recipient=self.sara,
+                        message=message
+                    )
+
+                    raise ValueError("Simulate database failure")
+
+        self.assertFalse(
+            Notification.objects.filter(message=message).exists()
+        )
+
+        self.assertEqual(len(callbacks), 0)    
+
+    
+
+
+
+
+
+
+
+
+
 # APITestCase	A DRF class for testing APIs
 # setUp()	Prepares fresh data before each test
 # self.client	A fake HTTP client used for testing
@@ -382,3 +522,12 @@ class NotificationServiceTests(TestCase):
 # assertIsNone(a)	Checks whether a value is None
 # reverse()	Finds a URL using its Django route name
 # refresh_from_db()	Reloads an object from the database
+
+
+
+
+
+
+
+
+
