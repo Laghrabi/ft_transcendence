@@ -7,7 +7,10 @@ import {
     getDepartmentsAnalytics,
     getDepartmentAnalytics,
 } from "../../api/analytics";
+import { getStaffMembers } from "../../api/users";
 import StatCard from "../../components/common/StatCard";
+import CreateDepartmentModal from
+    "../../components/departments/CreateDepartmentModal";
 
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
@@ -87,6 +90,17 @@ function Departments() {
 
     const [departmentStatsError, setDepartmentStatsError] =
     useState(false);
+
+    const [isCreateModalOpen, setIsCreateModalOpen] =
+    useState(false);
+
+    const [eligibleLeads, setEligibleLeads] = useState([]);
+
+    const [createLoading, setCreateLoading] = useState(false);
+
+    const [createError, setCreateError] = useState(null);
+
+    const createRequest = useRef(null);
 
     const [showNotifications, setShowNotifications] = useState(false);
 
@@ -251,6 +265,12 @@ function Departments() {
         };
     }, [openMenuId]);
 
+    useEffect(() => {
+        return () => {
+            createRequest.current = null;
+        };
+    }, []);
+
     const isSuperuser =
         currentUser?.is_active === true &&
         currentUser.is_superuser === true;
@@ -283,11 +303,69 @@ function Departments() {
         );
     }
 
+    async function openCreateModal() {
+        if (!canCreateDepartment || createRequest.current !== null) {
+            return;
+        }
+
+        const request = {};
+        createRequest.current = request;
+
+        setOpenMenuId(null);
+        setCreateLoading(true);
+        setCreateError(null);
+
+        try {
+            const staffMembers = await getStaffMembers();
+
+            if (!Array.isArray(staffMembers)) {
+                throw new Error("Invalid staff members response.");
+            }
+
+            const eligibleStaff = staffMembers.filter(
+                (staff) =>
+                    staff.is_active === true &&
+                    staff.can_be_department_admin === true
+            );
+
+            if (createRequest.current !== request) {
+                return;
+            }
+
+            setEligibleLeads(eligibleStaff);
+            setIsCreateModalOpen(true);
+
+        } catch (err) {
+            if (createRequest.current === request) {
+                setCreateError(err.message);
+            }
+        } finally {
+            if (createRequest.current === request) {
+                createRequest.current = null;
+                setCreateLoading(false);
+            }
+        }
+    }
+
+    function closeCreateModal() {
+        setIsCreateModalOpen(false);
+        setEligibleLeads([]);
+
+        document
+            .getElementById("departments-create-trigger")
+            ?.focus();
+    }
+
     function refreshDepartments() {
         setLoading(true);
         setError(null);
         setOpenMenuId(null);
         setCurrentUser(null);
+        createRequest.current = null;
+        setCreateLoading(false);
+        setCreateError(null);
+        setIsCreateModalOpen(false);
+        setEligibleLeads([]);
 
         setSummary(null);
         setSummaryLoading(true);
@@ -341,14 +419,20 @@ function Departments() {
                         {canCreateDepartment && (
                             <button
                                 type="button"
+                                id="departments-create-trigger"
                                 className="departments-create-button"
-                                disabled
+                                onClick={openCreateModal}
+                                disabled={createLoading}
                             >
                                 <span className="material-symbols-outlined">
-                                    add_circle
+                                    {createLoading
+                                        ? "hourglass_empty"
+                                        : "add_circle"}
                                 </span>
 
-                                Create Department
+                                {createLoading
+                                    ? "Loading..."
+                                    : "Create Department"}
                             </button>
                         )}
 
@@ -712,6 +796,13 @@ function Departments() {
                 </main>
 
             </div>
+
+            {isCreateModalOpen && canCreateDepartment && (
+                <CreateDepartmentModal
+                    eligibleLeads={eligibleLeads}
+                    onClose={closeCreateModal}
+                />
+            )}
 
         </div>
     );
