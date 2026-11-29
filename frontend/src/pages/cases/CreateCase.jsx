@@ -1,10 +1,13 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
+import { getDepartments, getDepartmentMemberships } from "../../api/auth";
 import "../../styles/Dashboard.css";
 import "../../styles/CreateCase.css";
+
+const workflowRoles = ["Doctor", "Nurse", "Administrator"];
 
 export default function CreateCase() {
   const [showNotifications, setShowNotifications] = useState(false);
@@ -13,10 +16,100 @@ export default function CreateCase() {
   const [readStatus, setReadStatus] = useState({});
   const notificationButton = useRef(null);
   const [caseTitle, setCaseTitle] = useState("");
-  const [caseType, setCaseType] = useState("");
   const [patientName, setPatientName] = useState("");
   const [patientIdCardNumber, setPatientIdCardNumber] = useState("");
   const [patientGender, setPatientGender] = useState("");
+
+  const [profile, setProfile] = useState();
+  const [taskDepartments, setTaskDepartments] = useState();
+  const [memberships, setMemberships] = useState();
+  const [taskDepartmentId, setTaskDepartmentId] = useState("");
+  const [role, setRole] = useState("");
+  const [staffId, setStaffId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadTaskDepartments() {
+      try {
+        const departments = await getDepartments();
+        const eligibleDepartments = departments.filter(
+          (department) => department.is_active && department.accepts_new_tasks
+        );
+
+        if (active) setTaskDepartments(eligibleDepartments);
+      } catch {
+        if (active) setTaskDepartments(null);
+      }
+    }
+
+    loadTaskDepartments();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!taskDepartmentId) return;
+
+    let active = true;
+
+    async function loadMemberships() {
+      try {
+        const members = await getDepartmentMemberships(taskDepartmentId);
+        if (!Array.isArray(members)) throw new Error("Invalid membership list");
+
+        if (active) setMemberships(members);
+      } catch {
+        if (active) setMemberships(null);
+      }
+    }
+
+    loadMemberships();
+    return () => {
+      active = false;
+    };
+  }, [taskDepartmentId]);
+
+  const leadDepartments = profile?.department_memberships?.filter(
+    (membership) => membership.department_is_active && workflowRoles.includes(membership.role_name)
+  ) ?? [];
+  const staffMembers = memberships?.filter(
+    (membership) => membership.is_active && membership.role_name === role
+  ) ?? [];
+
+  const selectedStaff = staffMembers.find(
+    (membership) => String(membership.user) === staffId
+  );
+  const creatorName = profile?.name ?? (profile === null ? "Profile unavailable" : "Loading profile…");
+
+  let leadDepartmentMessage = "No eligible lead department";
+  if (profile === undefined) leadDepartmentMessage = "Loading lead department…";
+  else if (profile === null) leadDepartmentMessage = "Lead department unavailable";
+  else if (leadDepartments.length === 1) leadDepartmentMessage = leadDepartments[0].department_name;
+  else if (leadDepartments.length > 1) leadDepartmentMessage = "Multiple eligible departments; lead department undetermined";
+
+  let taskDepartmentMessage = "Select task department";
+  if (taskDepartments === undefined) taskDepartmentMessage = "Loading task departments…";
+  else if (taskDepartments === null) taskDepartmentMessage = "Task departments unavailable";
+  else if (!taskDepartments.length) taskDepartmentMessage = "No departments accepting tasks";
+
+  let staffMessage = "Select staff member";
+  if (!taskDepartmentId || !role) staffMessage = "Select a task department and role";
+  else if (memberships === undefined) staffMessage = "Loading staff members…";
+  else if (memberships === null) staffMessage = "Staff members unavailable";
+  else if (!staffMembers.length) staffMessage = "No active staff for this role";
+
+  function changeTaskDepartment(event) {
+    setTaskDepartmentId(event.target.value);
+    setMemberships(undefined);
+    setStaffId("");
+  }
+
+  function changeRole(event) {
+    setRole(event.target.value);
+    setStaffId("");
+  }
 
   function retryNotifications() {
     setNotificationStatus("loading");
@@ -28,7 +121,7 @@ export default function CreateCase() {
       <Sidebar />
 
       <div className="cf-page">
-        <Topbar>
+        <Topbar onProfileLoaded={setProfile}>
           <Notifications
             showNotifications={showNotifications}
             setShowNotifications={setShowNotifications}
@@ -89,7 +182,7 @@ export default function CreateCase() {
                 </div>
 
                 <p className="create-description">
-                  Enter the patient and case details and select the lead department.
+                  Enter the patient and case details.
                 </p>
 
                 <div className="create-fields">
@@ -137,7 +230,7 @@ export default function CreateCase() {
                     </select>
                   </label>
 
-                  <label className="create-field create-full-width">
+                  <label className="create-field">
                     <span>
                       Case Title <b>*</b>
                     </span>
@@ -150,47 +243,6 @@ export default function CreateCase() {
                       onChange={(event) => setCaseTitle(event.target.value)}
                       required
                     />
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Case Type <b>*</b>
-                    </span>
-                    <input
-                      type="text"
-                      name="case_type"
-                      placeholder="Enter case type"
-                      maxLength={100}
-                      value={caseType}
-                      onChange={(event) => setCaseType(event.target.value)}
-                      required
-                    />
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Lead Department <b>*</b>
-                    </span>
-                    <select name="lead_department" defaultValue="" required disabled>
-                      <option value="" disabled>
-                        Select lead department
-                      </option>
-                    </select>
-                  </label>
-
-                  <label className="create-field create-full-width">
-                    <span>
-                      Initial Notes <b>*</b>
-                    </span>
-                    <textarea
-                      placeholder="Enter initial case notes..."
-                      maxLength={500}
-                      rows={4}
-                      required
-                    />
-                    <small className="create-character-limit">
-                      Maximum 500 characters
-                    </small>
                   </label>
                 </div>
               </section>
@@ -225,13 +277,13 @@ export default function CreateCase() {
                     <span>
                       Assign To <b>*</b>
                     </span>
-                    <select defaultValue="" required>
+                    <select value={role} onChange={changeRole} required>
                       <option value="" disabled>
                         Select role
                       </option>
-                      <option>Doctor</option>
-                      <option>Nurse</option>
-                      <option>Administrator</option>
+                      {workflowRoles.map((roleName) => (
+                        <option key={roleName} value={roleName}>{roleName}</option>
+                      ))}
                     </select>
                   </label>
 
@@ -239,8 +291,19 @@ export default function CreateCase() {
                     <span>
                       Select Staff Member <b>*</b>
                     </span>
-                    <select disabled>
-                      <option>Select staff member</option>
+                    <select
+                      name="current_assignee"
+                      value={staffId}
+                      onChange={(event) => setStaffId(event.target.value)}
+                      required
+                      disabled={!staffMembers.length}
+                    >
+                      <option value="" disabled>{staffMessage}</option>
+                      {staffMembers.map((membership) => (
+                        <option key={membership.user} value={membership.user}>
+                          {membership.user_name}
+                        </option>
+                      ))}
                     </select>
                   </label>
 
@@ -248,10 +311,17 @@ export default function CreateCase() {
                     <span>
                       Task Department <b>*</b>
                     </span>
-                    <select name="assigned_department" defaultValue="" required disabled>
-                      <option value="" disabled>
-                        Select task department
-                      </option>
+                    <select
+                      name="assigned_department"
+                      value={taskDepartmentId}
+                      onChange={changeTaskDepartment}
+                      required
+                      disabled={!taskDepartments?.length}
+                    >
+                      <option value="" disabled>{taskDepartmentMessage}</option>
+                      {taskDepartments?.map((department) => (
+                        <option key={department.id} value={department.id}>{department.name}</option>
+                      ))}
                     </select>
                   </label>
 
@@ -300,7 +370,7 @@ export default function CreateCase() {
 
                     <div className="create-timeline-content">
                       <h3>Initial Task</h3>
-                      <p>Staff member not selected</p>
+                      <p>{selectedStaff?.user_name ?? "Staff member not selected"}</p>
                     </div>
 
                     <span className="create-pending">
@@ -394,26 +464,13 @@ export default function CreateCase() {
                   <div className="create-preview-item">
                     <div className="create-preview-icon">
                       <span className="material-symbols-outlined">
-                        folder_managed
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3>Case Type</h3>
-                      <p>{caseType.trim() || "Not entered"}</p>
-                    </div>
-                  </div>
-
-                  <div className="create-preview-item">
-                    <div className="create-preview-icon">
-                      <span className="material-symbols-outlined">
                         domain
                       </span>
                     </div>
 
                     <div>
                       <h3>Lead Department</h3>
-                      <p>Not selected</p>
+                      <p aria-live="polite">{leadDepartmentMessage}</p>
                     </div>
                   </div>
 
@@ -426,8 +483,7 @@ export default function CreateCase() {
 
                     <div>
                       <h3>Created By</h3>
-                      <p>Current user</p>
-                      <small>Creation date</small>
+                      <p aria-live="polite">{creatorName}</p>
                     </div>
                   </div>
                 </div>
@@ -465,9 +521,8 @@ export default function CreateCase() {
                     <p>Patient: {patientName.trim() || "—"}</p>
                     <p>Patient ID Card Number: {patientIdCardNumber.trim() || "—"}</p>
                     <p>Gender: {patientGender || "—"}</p>
-                    <p>Case Type: {caseType.trim() || "—"}</p>
                     <p>Created: —</p>
-                    <p>Created By: —</p>
+                    <p>Created By: {creatorName}</p>
                   </div>
 
                   <table className="create-pdf-table">
@@ -482,7 +537,7 @@ export default function CreateCase() {
                       <tr>
                         <td>Not entered</td>
                         <td>
-                          Not assigned
+                          {selectedStaff?.user_name ?? "Not assigned"}
                           <small>Due: —</small>
                         </td>
                       </tr>
