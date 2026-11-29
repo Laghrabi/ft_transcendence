@@ -1,6 +1,12 @@
 import { useState, useRef, useEffect } from "react";
-import { getDepartments, getCurrentUser } from "../../api/auth";
-import { getDepartmentsAnalytics } from "../../api/analytics";
+import {
+    getDepartments,
+    getCurrentUser
+} from "../../api/auth";
+import {
+    getDepartmentsAnalytics,
+    getDepartmentAnalytics,
+} from "../../api/analytics";
 import StatCard from "../../components/common/StatCard";
 
 import Sidebar from "../../components/common/Sidebar";
@@ -47,6 +53,24 @@ function canManageDepartment(user, department) {
     ) === true;
 }
 
+function canViewDepartmentStats(user, department) {
+    if (!user?.is_active) {
+        return false;
+    }
+
+    if (hasAdministratorAccess(user)) {
+        return true;
+    }
+
+    return department.is_active === true &&
+        user.department_memberships?.some(
+            (membership) =>
+                membership.department_id === department.id &&
+                membership.department_is_active === true &&
+                ["Doctor", "Nurse"].includes(membership.role_name)
+        ) === true;
+}
+
 function Departments() {
     const [departments, setDepartments] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -59,6 +83,10 @@ function Departments() {
     const [summary, setSummary] = useState(null);
     const [summaryLoading, setSummaryLoading] = useState(true);
     const [summaryError, setSummaryError] = useState(null);
+    const [departmentStats, setDepartmentStats] = useState({});
+
+    const [departmentStatsError, setDepartmentStatsError] =
+    useState(false);
 
     const [showNotifications, setShowNotifications] = useState(false);
 
@@ -138,6 +166,50 @@ function Departments() {
             ignore = true;
         };
     }, [currentUser]);
+
+    useEffect(() => {
+        if (!currentUser) {
+            return;
+        }
+
+        let ignore = false;
+
+        const authorizedDepartments = departments.filter(
+            (department) =>
+                canViewDepartmentStats(currentUser, department)
+        );
+
+        async function loadDepartmentStats(departmentId) {
+            try {
+                const data = await getDepartmentAnalytics(departmentId);
+
+                if (!ignore) {
+                    setDepartmentStats((previous) => ({
+                        ...previous,
+                        [departmentId]: data,
+                    }));
+                }
+            } catch {
+                if (!ignore) {
+                    setDepartmentStatsError(true);
+                }
+            }
+        }
+
+        let index = 0;
+
+        while (index < authorizedDepartments.length) {
+            loadDepartmentStats(
+                authorizedDepartments[index].id
+            );
+
+            index++;
+        }
+
+        return () => {
+            ignore = true;
+        };
+    }, [currentUser, departments]);
 
     useEffect(() => {
         if (openMenuId === null) {
@@ -220,6 +292,9 @@ function Departments() {
         setSummary(null);
         setSummaryLoading(true);
         setSummaryError(null);
+
+        setDepartmentStats({});
+        setDepartmentStatsError(false);
 
         setRefreshVersion((previous) => previous + 1);
     }
@@ -333,6 +408,21 @@ function Departments() {
                         <div className="departments-analytics-error" role="alert">
 
                             {summaryError}
+
+                            <button
+                                type="button"
+                                onClick={refreshDepartments}
+                            >
+                                Retry
+                            </button>
+
+                        </div>
+                    )}
+
+                    {departmentStatsError && (
+                        <div className="departments-analytics-error" role="alert">
+
+                            Some department statistics are unavailable.
 
                             <button
                                 type="button"
@@ -493,7 +583,7 @@ function Departments() {
 
                                             <td>
                                                 <span className="department-staff-count">
-                                                    —
+                                                    {departmentStats[department.id]?.assigned_staff ?? "—"}
                                                 </span>
                                             </td>
 
