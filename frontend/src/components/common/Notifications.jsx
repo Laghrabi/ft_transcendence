@@ -45,9 +45,7 @@ export default function Notifications({
         }
       }
     }
-
     loadNotifications();
-
     return () => controller.abort();
   }, [notificationRetry, setNotificationStatus]);
 
@@ -100,7 +98,7 @@ export default function Notifications({
         ) {
           event.preventDefault();
           setShowNotifications(false);
-          notificationButton.current?.focus();
+          notificationButton.current?.focus(); //here
         }
       }}
     >

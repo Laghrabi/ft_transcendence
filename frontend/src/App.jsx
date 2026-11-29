@@ -1,6 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
+import PrivacyPolicy from "./pages/legal/PrivacyPolicy.jsx";
+import TermsOfService from "./pages/legal/TermsOfService.jsx";
 import Dashboard from "./pages/dashboard/Dashboard.jsx";
 import CasesList from "./pages/cases/CasesList.jsx";
 import CreateCase from "./pages/cases/CreateCase.jsx";
@@ -13,6 +15,8 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsOfService />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/cases" element={<CasesList />} />
         <Route path="/cases/new" element={<CreateCase />} />

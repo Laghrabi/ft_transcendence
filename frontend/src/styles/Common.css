@@ -221,6 +221,7 @@
 .cf-footer-links {
   margin-top: 13px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 11px;
   font-size: 12px;
@@ -369,6 +370,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  overflow-wrap: anywhere;
 }
 
 .cf-profile-text strong {
@@ -397,6 +399,13 @@
   width: 36px;
   height: 36px;
   font-size: 12px;
+}
+
+.cf-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 }
 
 .cf-chevron {
