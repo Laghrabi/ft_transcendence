@@ -23,6 +23,8 @@ function Departments() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [refreshVersion, setRefreshVersion] = useState(0);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [statusFilter, setStatusFilter] = useState("all");
 
     const [showNotifications, setShowNotifications] = useState(false);
 
@@ -66,6 +68,23 @@ function Departments() {
             ignore = true;
         };
     }, [refreshVersion]);
+
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    const filteredDepartments = departments.filter((department) => {
+        const matchesSearch =
+            department.name.toLowerCase().includes(normalizedQuery) ||
+            (department.administrator?.name ?? "")
+                .toLowerCase()
+                .includes(normalizedQuery);
+
+        const matchesStatus =
+            statusFilter === "all" ||
+            (statusFilter === "active" && department.is_active) ||
+            (statusFilter === "inactive" && !department.is_active);
+
+        return matchesSearch && matchesStatus;
+    });
 
     function refreshDepartments() {
         setLoading(true);
@@ -128,7 +147,8 @@ function Departments() {
                                     type="search"
                                     placeholder="Search departments or leads..."
                                     aria-label="Search departments or department leads"
-                                    disabled
+                                    value={searchQuery}
+                                    onChange={(event) => setSearchQuery(event.target.value)}
                                 />
 
                             </div>
@@ -136,7 +156,8 @@ function Departments() {
                             <select
                                 className="departments-status-filter"
                                 aria-label="Filter departments by status"
-                                disabled
+                                value={statusFilter}
+                                onChange={(event) => setStatusFilter(event.target.value)}
                             >
                                 <option value="all">All Departments</option>
                                 <option value="active">Active</option>
@@ -190,18 +211,20 @@ function Departments() {
                                         </tr>
                                     )}
 
-                                    {!loading && !error && departments.length === 0 && (
+                                    {!loading && !error && filteredDepartments.length === 0 && (
                                         <tr>
                                             <td
                                                 colSpan={5}
                                                 className="departments-table-message"
                                             >
-                                                No departments found.
+                                                {departments.length === 0
+                                                    ? "No departments found."
+                                                    : "No matching departments."}
                                             </td>
                                         </tr>
                                     )}
 
-                                    {!loading && !error && departments.map((department) => (
+                                    {!loading && !error && filteredDepartments.map((department) => (
 
                                         <tr key={department.id}>
 
@@ -302,7 +325,8 @@ function Departments() {
 
                         {!loading && !error && (
                             <div className="departments-directory-footer">
-                                Showing {departments.length} departments
+                                Showing {filteredDepartments.length} of{" "}
+                                {departments.length} departments
                             </div>
                         )}
 
