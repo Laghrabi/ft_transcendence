@@ -1,4 +1,3 @@
-from django.test import TestCase
 from rest_framework.test import APITestCase
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase
@@ -9,7 +8,7 @@ class AnalyticsAPITests(APITestCase):
 
     def setUp(self):
         User = get_user_model()
-        self.user = User.objects.create_user(
+        self.user = User.objects.create_superuser(
             email="salma@example.com",
             name="Salma",
             password="test_password_123!",
@@ -27,7 +26,9 @@ class AnalyticsAPITests(APITestCase):
             }
         )
 
-        self.assertEqual(response.status_code, 501)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("total_cases", response.data)
+        self.assertIn("closed_cases", response.data)
 
 
 class CSVExportTests(SimpleTestCase):
@@ -49,15 +50,12 @@ class CSVExportTests(SimpleTestCase):
         self.assertIn("completed_cases,3", csv_text)
 
 
-
-
-
 class AnalyticsExportAPITests(APITestCase):
 
     def setUp(self):
         User = get_user_model()
 
-        self.user = User.objects.create_user(
+        self.user = User.objects.create_superuser(
             email="analytic@example.com",
             name="analytic",
             password="test_password_123!",
@@ -70,7 +68,9 @@ class AnalyticsExportAPITests(APITestCase):
     def test_export_without_dates(self):
         response = self.client.get(self.url)
 
-        self.assertEqual(response.status_code, 501)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response["Content-Type"])
+        self.assertIn("metric,value", response.content.decode("utf-8"))
 
     def test_export_with_valid_dates(self):
         response = self.client.get(
@@ -81,7 +81,9 @@ class AnalyticsExportAPITests(APITestCase):
             }
         )
 
-        self.assertEqual(response.status_code, 501)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response["Content-Type"])
+        self.assertIn("metric,value", response.content.decode("utf-8"))
 
     def test_export_with_invalid_date(self):
         response = self.client.get(
