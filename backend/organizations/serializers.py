@@ -1,4 +1,6 @@
 from django.db import transaction
+from django.db.models import Value
+from django.db.models.functions import Lower
 from rest_framework import serializers
 from accounts.models import User
 from .models import (
@@ -9,7 +11,33 @@ from .models import (
 )
 from accounts.permissions_catalog import ALLOWED_PERMISSIONS
 
+def _validate_department_name(value, instance=None):
+    """
+    Validate department name uniqueness regardless of capitalization.
+    """
 
+    value = value.strip()
+
+    if not value:
+        raise serializers.ValidationError(
+            "Department name cannot be empty."
+        )
+
+    departments = Department.objects.alias(
+        normalized_name=Lower("name")
+    ).filter(
+        normalized_name=Lower(Value(value))
+    )
+
+    if instance is not None:
+        departments = departments.exclude(pk=instance.pk)
+
+    if departments.exists():
+        raise serializers.ValidationError(
+            "A department with this name already exists."
+        )
+
+    return value
 
 class PublicDepartmentSerializer(serializers.ModelSerializer):
     class Meta:
@@ -46,6 +74,12 @@ class DepartmentSerializer(PublicDepartmentSerializer):
                 "updated_at",
                 "administrator",
             ]
+        )
+
+    def validate_name(self, value):
+        return _validate_department_name(
+            value,
+            self.instance
         )
 
     def get_administrator(self, obj):
@@ -96,6 +130,9 @@ class DepartmentCreateSerializer(serializers.ModelSerializer):
             "is_active",
             "accepts_new_tasks",
         ]
+
+    def validate_name(self, value):
+        return _validate_department_name(value)
 
     def validate_administrator(self, value):
 
