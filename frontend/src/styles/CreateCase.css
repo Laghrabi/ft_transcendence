@@ -227,12 +227,6 @@
   color: #8a8d85;
 }
 
-.create-task-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.3fr);
-  gap: 14px;
-}
-
 .create-timeline {
   display: flex;
   align-items: center;
@@ -508,14 +502,6 @@
 }
 
 @media (max-width: 1250px) {
-  .create-task-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .create-task-fields .create-field:last-child {
-    grid-column: 1 / -1;
-  }
-
   .create-blueprint .create-section-heading {
     flex-wrap: wrap;
   }
@@ -529,14 +515,6 @@
   .create-layout {
     grid-template-columns: 1fr;
   }
-
-  .create-task-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .create-task-fields .create-field:last-child {
-    grid-column: auto;
-  }
 }
 
 @media (max-width: 650px) {
@@ -549,8 +527,7 @@
     align-items: flex-start;
   }
 
-  .create-fields,
-  .create-task-fields {
+  .create-fields {
     grid-template-columns: 1fr;
   }
 

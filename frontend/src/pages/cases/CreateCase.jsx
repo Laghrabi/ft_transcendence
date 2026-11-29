@@ -12,6 +12,8 @@ export default function CreateCase() {
   const [notificationRetry, setNotificationRetry] = useState(0);
   const [readStatus, setReadStatus] = useState({});
   const notificationButton = useRef(null);
+  const [caseTitle, setCaseTitle] = useState("");
+  const [caseType, setCaseType] = useState("");
 
   function retryNotifications() {
     setNotificationStatus("loading");
@@ -84,69 +86,48 @@ export default function CreateCase() {
                 </div>
 
                 <p className="create-description">
-                  Enter the basic information about the patient
-                  and the reason for this case.
+                  Enter the case details and select the lead department.
                 </p>
 
                 <div className="create-fields">
-                  <label className="create-field">
-                    <span>
-                      Patient Full Name <b>*</b>
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="Enter patient full name"
-                      required
-                    />
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Date of Birth <b>*</b>
-                    </span>
-                    <input type="date" required />
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Patient ID (Hospital MRN) <b>*</b>
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="Enter hospital MRN"
-                      required
-                    />
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Gender <b>*</b>
-                    </span>
-                    <select defaultValue="" required>
-                      <option value="" disabled>
-                        Select gender
-                      </option>
-                      <option>Male</option>
-                      <option>Female</option>
-                      <option>Other</option>
-                    </select>
-                  </label>
-
                   <label className="create-field create-full-width">
                     <span>
-                      Reason for Visit / Case Type <b>*</b>
+                      Case Title <b>*</b>
                     </span>
-                    <select defaultValue="" required>
+                    <input
+                      type="text"
+                      name="title"
+                      placeholder="Enter case title"
+                      maxLength={200}
+                      value={caseTitle}
+                      onChange={(event) => setCaseTitle(event.target.value)}
+                      required
+                    />
+                  </label>
+
+                  <label className="create-field">
+                    <span>
+                      Case Type <b>*</b>
+                    </span>
+                    <input
+                      type="text"
+                      name="case_type"
+                      placeholder="Enter case type"
+                      maxLength={100}
+                      value={caseType}
+                      onChange={(event) => setCaseType(event.target.value)}
+                      required
+                    />
+                  </label>
+
+                  <label className="create-field">
+                    <span>
+                      Lead Department <b>*</b>
+                    </span>
+                    <select name="lead_department" defaultValue="" required disabled>
                       <option value="" disabled>
-                        Select case type
+                        Select lead department
                       </option>
-                      <option>Emergency Admission</option>
-                      <option>Elective Admission</option>
-                      <option>Patient Transfer</option>
-                      <option>Imaging Request</option>
-                      <option>Pharmacy Request</option>
-                      <option>Discharge</option>
-                      <option>Other</option>
                     </select>
                   </label>
 
@@ -218,10 +199,12 @@ export default function CreateCase() {
 
                   <label className="create-field">
                     <span>
-                      Department <b>*</b>
+                      Task Department <b>*</b>
                     </span>
-                    <select disabled>
-                      <option>Select department</option>
+                    <select name="assigned_department" defaultValue="" required disabled>
+                      <option value="" disabled>
+                        Select task department
+                      </option>
                     </select>
                   </label>
 
@@ -336,14 +319,13 @@ export default function CreateCase() {
                   <div className="create-preview-item">
                     <div className="create-preview-icon">
                       <span className="material-symbols-outlined">
-                        person
+                        description
                       </span>
                     </div>
 
                     <div>
-                      <h3>Patient</h3>
-                      <p>Not entered</p>
-                      <small>MRN — Gender — Age</small>
+                      <h3>Case Title</h3>
+                      <p>{caseTitle.trim() || "Not entered"}</p>
                     </div>
                   </div>
 
@@ -356,7 +338,7 @@ export default function CreateCase() {
 
                     <div>
                       <h3>Case Type</h3>
-                      <p>Not selected</p>
+                      <p>{caseType.trim() || "Not entered"}</p>
                     </div>
                   </div>
 
@@ -368,7 +350,7 @@ export default function CreateCase() {
                     </div>
 
                     <div>
-                      <h3>Department</h3>
+                      <h3>Lead Department</h3>
                       <p>Not selected</p>
                     </div>
                   </div>
