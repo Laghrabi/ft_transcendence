@@ -1,0 +1,185 @@
+import { useState, useEffect, useRef } from "react";
+import StaffSelector from "../common/StaffSelector";
+
+import "../../styles/CreateDepartmentModal.css";
+
+function CreateDepartmentModal({ eligibleLeads, onClose }) {
+    const [name, setName] = useState("");
+    const [description, setDescription] = useState("");
+    const [administratorId, setAdministratorId] = useState("");
+
+    const dialogRef = useRef(null);
+
+    useEffect(() => {
+        const dialog = dialogRef.current;
+
+        dialog.showModal();
+
+        return () => {
+            dialog.close();
+        };
+    }, []);
+
+    function closeModal() {
+        dialogRef.current.close();
+        onClose();
+    }
+
+    function handleCancel(event) {
+        event.preventDefault();
+        closeModal();
+    }
+
+    function handleOverlayClick(event) {
+        if (event.target === event.currentTarget) {
+            closeModal();
+        }
+    }
+
+    return (
+        <dialog
+            ref={dialogRef}
+            className="create-department-modal"
+            aria-labelledby="create-department-title"
+            onCancel={handleCancel}
+            onClick={handleOverlayClick}
+        >
+            <header className="create-department-header">
+
+                <div className="create-department-icon">
+                    <span className="material-symbols-outlined">
+                        domain
+                    </span>
+                </div>
+
+                <div className="create-department-heading">
+                    <h2 id="create-department-title">
+                        Create New Department
+                    </h2>
+
+                    <p>
+                        Register a new hospital department in CareFlow.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    className="create-department-close"
+                    aria-label="Close create department modal"
+                    onClick={closeModal}
+                >
+                    <span className="material-symbols-outlined">
+                        close
+                    </span>
+                </button>
+
+            </header>
+
+            <form onSubmit={(event) => event.preventDefault()}>
+
+                <div className="create-department-body">
+
+                    <div className="create-department-field">
+                        <label htmlFor="department-name">
+                            Department Name <span>*</span>
+                        </label>
+
+                        <input
+                            id="department-name"
+                            type="text"
+                            placeholder="e.g. Cardiology"
+                            value={name}
+                            onChange={(event) =>
+                                setName(event.target.value)
+                            }
+                            maxLength={100}
+                            required
+                        />
+                    </div>
+
+                    <div className="create-department-field">
+                        <label htmlFor="department-description">
+                            Description (Optional)
+                        </label>
+
+                        <textarea
+                            id="department-description"
+                            placeholder="Describe the department's responsibilities and main functions..."
+                            value={description}
+                            onChange={(event) =>
+                                setDescription(event.target.value)
+                            }
+                            rows={4}
+                        />
+                    </div>
+
+                    <div className="create-department-field">
+                        <label htmlFor="department-administrator">
+                            Department Lead <span>*</span>
+                        </label>
+
+                        <StaffSelector
+                            inputId="department-administrator"
+                            staffMembers={eligibleLeads}
+                            selectedId={administratorId}
+                            onSelect={setAdministratorId}
+                        />
+
+                        <p className="create-department-hint">
+                            Choose an eligible staff member to manage
+                            this department.
+                        </p>
+
+                        {eligibleLeads.length === 0 && (
+                            <p className="create-department-error">
+                                No eligible department leads found.
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="create-department-info">
+
+                        <span className="material-symbols-outlined">
+                            info
+                        </span>
+
+                        <div>
+                            <strong>Automatic Department ID</strong>
+
+                            <p>
+                                CareFlow generates a unique department ID.
+                                New departments are active by default.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <footer className="create-department-footer">
+
+                    <button
+                        type="button"
+                        className="create-department-cancel"
+                        onClick={closeModal}
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        className="create-department-submit"
+                        disabled
+                    >
+                        Create Department
+                    </button>
+
+                </footer>
+
+            </form>
+
+        </dialog>
+    );
+}
+
+export default CreateDepartmentModal;
