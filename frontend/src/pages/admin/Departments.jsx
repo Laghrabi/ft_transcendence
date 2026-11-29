@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { getDepartments } from "../../api/auth";
 
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
@@ -7,39 +8,6 @@ import Notifications from "../../components/common/Notifications";
 import "../../styles/Common.css";
 import "../../styles/Dashboard.css";
 import "../../styles/Departments.css";
-
-const temporaryDepartments = [
-    {
-        id: 1,
-        name: "Emergency & Critical Care",
-        administrator: {
-            id: 1,
-            name: "Marcus Vance",
-            avatar: null,
-        },
-        is_active: true,
-    },
-    {
-        id: 2,
-        name: "General Surgery",
-        administrator: {
-            id: 2,
-            name: "Sarah Chen",
-            avatar: null,
-        },
-        is_active: true,
-    },
-    {
-        id: 3,
-        name: "Radiology",
-        administrator: {
-            id: 3,
-            name: "Ahmed Rami",
-            avatar: null,
-        },
-        is_active: false,
-    },
-];
 
 function getInitials(name) {
     return name
@@ -51,6 +19,11 @@ function getInitials(name) {
 }
 
 function Departments() {
+    const [departments, setDepartments] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [refreshVersion, setRefreshVersion] = useState(0);
+
     const [showNotifications, setShowNotifications] = useState(false);
 
     const [notificationStatus, setNotificationStatus] =
@@ -61,6 +34,44 @@ function Departments() {
     const [readStatus, setReadStatus] = useState({});
 
     const notificationButton = useRef(null);
+    
+    useEffect(() => {
+        let ignore = false;
+
+        async function loadDepartments() {
+            try {
+                const data = await getDepartments();
+
+                if (!Array.isArray(data)) {
+                    throw new Error("Invalid departments response.");
+                }
+
+                if (!ignore) {
+                    setDepartments(data);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setError(err.message);
+                }
+            } finally {
+                if (!ignore) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadDepartments();
+
+        return () => {
+            ignore = true;
+        };
+    }, [refreshVersion]);
+
+    function refreshDepartments() {
+        setLoading(true);
+        setError(null);
+        setRefreshVersion((previous) => previous + 1);
+    }
 
     function retryNotifications() {
         setNotificationStatus("loading");
@@ -150,7 +161,47 @@ function Departments() {
 
                                 <tbody>
 
-                                    {temporaryDepartments.map((department) => (
+                                    {loading && (
+                                        <tr>
+                                            <td
+                                                colSpan={5}
+                                                className="departments-table-message"
+                                            >
+                                                Loading departments...
+                                            </td>
+                                        </tr>
+                                    )}
+
+                                    {!loading && error && (
+                                        <tr>
+                                            <td
+                                                colSpan={5}
+                                                className="departments-table-message departments-error"
+                                            >
+                                                {error}
+
+                                                <button
+                                                    type="button"
+                                                    onClick={refreshDepartments}
+                                                >
+                                                    Retry
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    )}
+
+                                    {!loading && !error && departments.length === 0 && (
+                                        <tr>
+                                            <td
+                                                colSpan={5}
+                                                className="departments-table-message"
+                                            >
+                                                No departments found.
+                                            </td>
+                                        </tr>
+                                    )}
+
+                                    {!loading && !error && departments.map((department) => (
 
                                         <tr key={department.id}>
 
@@ -249,9 +300,11 @@ function Departments() {
 
                         </div>
 
-                        <div className="departments-directory-footer">
-                            Showing {temporaryDepartments.length} departments
-                        </div>
+                        {!loading && !error && (
+                            <div className="departments-directory-footer">
+                                Showing {departments.length} departments
+                            </div>
+                        )}
 
                     </section>
 

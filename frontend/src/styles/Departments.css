@@ -303,3 +303,27 @@
         width: 100%;
     }
 }
+
+/* Loading, errors and empty states */
+
+.departments-table .departments-table-message {
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--cf-muted);
+}
+
+.departments-table .departments-error {
+    color: var(--cf-error, #b83230);
+}
+
+.departments-error button {
+    display: inline-block;
+    margin-left: 10px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-family: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
