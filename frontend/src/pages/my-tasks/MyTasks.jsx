@@ -19,9 +19,6 @@ export default function MyTasks() {
     setNotificationRetry((attempt) => attempt + 1);
   }
 
-  // TODO: Get my tasks and statistics from the backend.
-  // TODO: Connect filters and task actions when APIs are ready.
-
   return (
     <div className="cf-dashboard cf-my-tasks">
       <Sidebar />
@@ -42,50 +39,10 @@ export default function MyTasks() {
         </Topbar>
 
         <main className="cf-main my-tasks-main">
-
-          <section className="my-tasks-hero">
-            <div>
-              <div className="my-tasks-eyebrow">
-                <span className="material-symbols-outlined">
-                  assignment_turned_in
-                </span>
-                Individual Workstream
-              </div>
-
-              <h1>My Operational Tasks</h1>
-
-              <p>
-                Personal assignment queue sorted by operational
-                urgency and handoff deadlines.
-              </p>
-            </div>
-
-            <div className="my-tasks-hero-actions">
-              <div className="my-tasks-account">
-                <span className="material-symbols-outlined">
-                  person
-                </span>
-
-                <div>
-                  <strong>My assignments</strong>
-                  <small>Task data unavailable</small>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="cf-button cf-button-primary"
-                disabled
-              >
-                <span className="material-symbols-outlined">
-                  checklist
-                </span>
-                Batch Triage
-              </button>
-            </div>
-          </section>
-
-          <section className="my-tasks-stats">
+          <section
+            className="my-tasks-stats"
+            aria-label="Task statistics"
+          >
             <StatCard
               label="DUE TODAY"
               icon="schedule"
@@ -113,7 +70,7 @@ export default function MyTasks() {
 
             <StatCard
               label="BLOCKED"
-              icon="pause_circle"
+              icon="error_outline"
               color="amber"
               value="—"
               description="Dependency pause"
@@ -128,40 +85,28 @@ export default function MyTasks() {
             />
           </section>
 
-          <section className="my-tasks-cadence">
-            <span className="material-symbols-outlined">
-              swap_calls
-            </span>
-
-            <div>
-              <h2>Dispatch Cadence</h2>
-              <p>Average queue handoff turnaround unavailable.</p>
-            </div>
-          </section>
-
           <section
             className="my-tasks-filters"
             aria-label="Task filters"
           >
             <div className="my-tasks-search">
-              <span className="material-symbols-outlined">
+              <span
+                className="material-symbols-outlined"
+                aria-hidden="true"
+              >
                 search
               </span>
 
               <input
                 type="search"
-                placeholder="Filter by task name or case ID..."
+                placeholder="Search by task name, case ID, or keyword..."
                 aria-label="Search tasks"
                 disabled
               />
             </div>
 
             <select aria-label="Sort tasks" disabled>
-              <option>Sort: Deadline</option>
-            </select>
-
-            <select aria-label="Filter by department" disabled>
-              <option>All Departments</option>
+              <option>Sort: Deadline (Most Urgent First)</option>
             </select>
 
             <select aria-label="Filter by status" disabled>
@@ -170,37 +115,54 @@ export default function MyTasks() {
 
             <button
               type="button"
-              aria-label="Reset filters"
+              aria-label="Refresh tasks"
               disabled
             >
-              <span className="material-symbols-outlined">
-                restart_alt
+              <span
+                className="material-symbols-outlined"
+                aria-hidden="true"
+              >
+                refresh
               </span>
             </button>
           </section>
 
           <section
-            className="my-tasks-queue"
+            className="my-tasks-list"
             aria-label="Assigned tasks"
           >
-            <span className="material-symbols-outlined">
-              assignment
-            </span>
+            <div className="my-tasks-queue">
+              <span
+                className="material-symbols-outlined"
+                aria-hidden="true"
+              >
+                assignment
+              </span>
 
-            <h2>Task Queue Unavailable</h2>
+              <h2>Task Queue Unavailable</h2>
 
-            <p>
-              Assigned tasks will appear here when task data
-              becomes available.
-            </p>
+              <p>
+                Assigned tasks will appear here when task data
+                becomes available.
+              </p>
+            </div>
           </section>
 
           <div className="my-tasks-pagination">
             <p>Task data unavailable</p>
 
-            <div>
+            <div className="my-tasks-pagination-buttons">
               <button type="button" disabled>
                 Previous
+              </button>
+
+              <button
+                type="button"
+                className="my-tasks-page-active"
+                aria-current="page"
+                disabled
+              >
+                1
               </button>
 
               <button type="button" disabled>
@@ -208,23 +170,6 @@ export default function MyTasks() {
               </button>
             </div>
           </div>
-
-          <section className="my-tasks-safety">
-            <span className="material-symbols-outlined">
-              verified_user
-            </span>
-
-            <div>
-              <h2>Operational Safety &amp; Protocol Notice</h2>
-
-              <p>
-                Never mark physical transfers ready without
-                physical confirmation. Verify task requirements
-                before marking a task as complete.
-              </p>
-            </div>
-          </section>
-
         </main>
       </div>
     </div>
