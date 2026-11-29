@@ -1,4 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
+import LogoutButton from "./LogoutButton";
 import "../../styles/Common.css";
 
 function navLinkClass({ isActive }) {
@@ -106,16 +107,20 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <div className="cf-sidebar-footer">
-        <div className="cf-footer-line">
-          <span>Platform</span>
-          <span className="cf-version">CareFlow</span>
-        </div>
+      <div className="cf-sidebar-bottom">
+        <LogoutButton />
+        
+        <div className="cf-sidebar-footer">
+          <div className="cf-footer-line">
+            <span>Platform</span>
+            <span className="cf-version">CareFlow</span>
+          </div>
 
-        <div className="cf-footer-links">
-          <Link to="/privacy">Privacy</Link>
-          <span aria-hidden="true">•</span>
-          <Link to="/terms">Terms</Link>
+          <div className="cf-footer-links">
+            <Link to="/privacy">Privacy</Link>
+            <span aria-hidden="true">•</span>
+            <Link to="/terms">Terms</Link>
+          </div>
         </div>
       </div>
     </aside>

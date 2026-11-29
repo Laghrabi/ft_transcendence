@@ -104,3 +104,7 @@ export async function getRoles() {
 
   return readResponse(response);
 }
+
+export function logoutUser() {
+    return postAuth("/api/auth/logout/", {});
+}

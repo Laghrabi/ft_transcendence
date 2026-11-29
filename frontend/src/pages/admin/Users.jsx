@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
     getStaffMembers,
     getPendingStaff,
@@ -46,6 +46,12 @@ function Users() {
     const [analyticsLoading, setAnalyticsLoading] = useState(true);
     const [analyticsError, setAnalyticsError] = useState(null);
     const [canViewAnalytics, setCanViewAnalytics] = useState(false);
+    const [showNotifications, setShowNotifications] = useState(false);
+    const [notificationStatus, setNotificationStatus] = useState("loading");
+    const [notificationRetry, setNotificationRetry] = useState(0);
+    const [readStatus, setReadStatus] = useState({});
+
+    const notificationButton = useRef(null);
 
     useEffect(() => {
         let ignore = false;
@@ -281,12 +287,30 @@ function Users() {
         refreshStaffDirectory();
     }
 
+    function retryNotifications() {
+        setNotificationStatus("loading");
+
+        setNotificationRetry((attempt) => attempt + 1);
+    }
+
     return (
         <div className="cf-dashboard">
             <Sidebar />
 
             <div className="cf-page">
-                <Topbar />
+                <Topbar>
+                    <Notifications
+                        showNotifications={showNotifications}
+                        setShowNotifications={setShowNotifications}
+                        notificationButton={notificationButton}
+                        notificationStatus={notificationStatus}
+                        setNotificationStatus={setNotificationStatus}
+                        notificationRetry={notificationRetry}
+                        retryNotifications={retryNotifications}
+                        readStatus={readStatus}
+                        setReadStatus={setReadStatus}
+                    />
+                </Topbar>
 
                 <main className="cf-main">
                     <section className="cf-hero users-hero">
