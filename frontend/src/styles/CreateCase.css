@@ -447,123 +447,34 @@
   margin-top: 3px;
 }
 
-.create-pdf-preview {
-  background: #ffffff;
-  border: 1px solid #ece9e3;
-  border-radius: 18px;
-  padding: 20px;
-}
-
-.create-pdf-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.create-pdf-heading .create-preview-title {
-  margin: 0;
-}
-
-.create-preview-badge {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: #eaf3eb;
-  color: #347d54;
-  border-radius: 20px;
-  padding: 5px 10px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.create-preview-badge .material-symbols-outlined {
-  font-size: 15px;
-}
-
-.create-pdf-paper {
-  background: #ffffff;
-  border: 1px solid #ece9e3;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 4px 12px rgba(46, 50, 48, 0.08);
-}
-
-.create-pdf-brand {
+.create-preview-priority {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 18px;
 }
 
-.create-pdf-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: #347d54;
-  color: #ffffff;
+.cf-create-case .priority-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
 }
 
-.create-pdf-logo .material-symbols-outlined {
-  font-size: 18px;
+.cf-create-case .priority-dot.low {
+  background: #a6afa4;
 }
 
-.create-pdf-brand strong {
-  font-family: "Literata", serif;
-  font-size: 16px;
-  color: #2e3230;
+.cf-create-case .priority-dot.medium {
+  background: #4a7c59;
 }
 
-.create-pdf-paper h3 {
-  font-family: "Literata", serif;
-  font-size: 15px;
-  font-weight: 700;
-  color: #2e3230;
-  margin: 0 0 12px;
+.cf-create-case .priority-dot.high {
+  background: #d8a020;
 }
 
-.create-pdf-details {
-  margin-bottom: 18px;
-}
-
-.create-pdf-details p {
-  font-size: 11px;
-  color: #6b6358;
-  line-height: 1.8;
-  overflow-wrap: anywhere;
-  margin: 0;
-}
-
-.create-pdf-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 10px;
-  text-align: left;
-}
-
-.create-pdf-table th {
-  background: #f4f1eb;
-  color: #2e3230;
-  padding: 8px 6px;
-  font-weight: 700;
-}
-
-.create-pdf-table td {
-  color: #74796e;
-  padding: 8px 6px;
-  border-bottom: 1px solid #ece9e3;
-  vertical-align: top;
-  line-height: 1.5;
-}
-
-.create-pdf-table small {
-  display: block;
-  font-size: 9px;
-  margin-top: 4px;
+.cf-create-case .priority-dot.urgent {
+  background: #dc4141;
 }
 
 .create-actions {

@@ -9,6 +9,13 @@ import "../../styles/CreateCase.css";
 
 const workflowRoles = ["Doctor", "Nurse", "Administrator"];
 
+const casePriorities = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  urgent: "Urgent",
+};
+
 export default function CreateCase() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [notificationStatus, setNotificationStatus] = useState("loading");
@@ -16,6 +23,7 @@ export default function CreateCase() {
   const [readStatus, setReadStatus] = useState({});
   const notificationButton = useRef(null);
   const [caseTitle, setCaseTitle] = useState("");
+  const [casePriority, setCasePriority] = useState("medium");
   const [patientName, setPatientName] = useState("");
   const [patientIdCardNumber, setPatientIdCardNumber] = useState("");
   const [patientGender, setPatientGender] = useState("");
@@ -82,12 +90,6 @@ export default function CreateCase() {
     (membership) => String(membership.user) === staffId
   );
   const creatorName = profile?.name ?? (profile === null ? "Profile unavailable" : "Loading profile…");
-
-  let leadDepartmentMessage = "No eligible lead department";
-  if (profile === undefined) leadDepartmentMessage = "Loading lead department…";
-  else if (profile === null) leadDepartmentMessage = "Lead department unavailable";
-  else if (leadDepartments.length === 1) leadDepartmentMessage = leadDepartments[0].department_name;
-  else if (leadDepartments.length > 1) leadDepartmentMessage = "Multiple eligible departments; lead department undetermined";
 
   let taskDepartmentMessage = "Select task department";
   if (taskDepartments === undefined) taskDepartmentMessage = "Loading task departments…";
@@ -243,6 +245,22 @@ export default function CreateCase() {
                       onChange={(event) => setCaseTitle(event.target.value)}
                       required
                     />
+                  </label>
+
+                  <label className="create-field create-full-width">
+                    <span>
+                      Priority <b>*</b>
+                    </span>
+                    <select
+                      name="priority"
+                      value={casePriority}
+                      onChange={(event) => setCasePriority(event.target.value)}
+                      required
+                    >
+                      {Object.entries(casePriorities).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
+                    </select>
                   </label>
                 </div>
               </section>
@@ -464,13 +482,16 @@ export default function CreateCase() {
                   <div className="create-preview-item">
                     <div className="create-preview-icon">
                       <span className="material-symbols-outlined">
-                        domain
+                        flag
                       </span>
                     </div>
 
                     <div>
-                      <h3>Lead Department</h3>
-                      <p aria-live="polite">{leadDepartmentMessage}</p>
+                      <h3>Priority</h3>
+                      <p className="create-preview-priority">
+                        <span className={`priority-dot ${casePriority}`} aria-hidden="true"></span>
+                        {casePriorities[casePriority]}
+                      </p>
                     </div>
                   </div>
 
@@ -486,63 +507,6 @@ export default function CreateCase() {
                       <p aria-live="polite">{creatorName}</p>
                     </div>
                   </div>
-                </div>
-              </section>
-
-              <section className="create-pdf-preview">
-                <div className="create-pdf-heading">
-                  <h2 className="create-preview-title">
-                    PDF Preview
-                  </h2>
-
-                  <span className="create-preview-badge">
-                    <span className="material-symbols-outlined">
-                      visibility
-                    </span>
-                    Preview
-                  </span>
-                </div>
-
-                <div className="create-pdf-paper">
-                  <div className="create-pdf-brand">
-                    <div className="create-pdf-logo">
-                      <span className="material-symbols-outlined">
-                        medical_services
-                      </span>
-                    </div>
-
-                    <strong>CareFlow</strong>
-                  </div>
-
-                  <h3>Patient Case Summary</h3>
-
-                  <div className="create-pdf-details">
-                    <p>Case Title: {caseTitle.trim() || "—"}</p>
-                    <p>Patient: {patientName.trim() || "—"}</p>
-                    <p>Patient ID Card Number: {patientIdCardNumber.trim() || "—"}</p>
-                    <p>Gender: {patientGender || "—"}</p>
-                    <p>Created: —</p>
-                    <p>Created By: {creatorName}</p>
-                  </div>
-
-                  <table className="create-pdf-table">
-                    <thead>
-                      <tr>
-                        <th>Initial Task</th>
-                        <th>Assigned To</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      <tr>
-                        <td>Not entered</td>
-                        <td>
-                          {selectedStaff?.user_name ?? "Not assigned"}
-                          <small>Due: —</small>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
                 </div>
               </section>
             </aside>
