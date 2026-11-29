@@ -64,8 +64,8 @@
 }
 
 .staff-activity-success {
-    background-color: #d5edda;
-    color: #087c36;
+    background-color: #e1ecdf;
+    color: #4a7c59;
 }
 
 .staff-activity-close {
@@ -156,7 +156,7 @@
 }
 
 .staff-activity-confirm-success {
-    background-color: #087c36;
+    background-color: #4a7c59;
     color: #ffffff;
 }
 

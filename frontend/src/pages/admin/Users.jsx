@@ -3,6 +3,7 @@ import {
     getStaffMembers,
     getPendingStaff,
 } from "../../api/users";
+import { getStaffAnalytics } from "../../api/analytics";
 
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
@@ -41,6 +42,10 @@ function Users() {
     const [pendingError, setPendingError] = useState(null);
     const [canViewPending, setCanViewPending] = useState(false);
     const [isPendingModalOpen, setIsPendingModalOpen] = useState(false);
+    const [activeStaffCount, setActiveStaffCount] = useState(null);
+    const [analyticsLoading, setAnalyticsLoading] = useState(true);
+    const [analyticsError, setAnalyticsError] = useState(null);
+    const [canViewAnalytics, setCanViewAnalytics] = useState(false);
 
     useEffect(() => {
         let ignore = false;
@@ -102,6 +107,45 @@ function Users() {
         }
 
         loadPendingStaff();
+
+        return () => {
+            ignore = true;
+        };
+    }, [refreshVersion]);
+
+    useEffect(() => {
+        let ignore = false;
+
+        async function loadStaffAnalytics() {
+            try {
+                const data = await getStaffAnalytics();
+
+                if (ignore) {
+                    return;
+                }
+
+                if (data === null) {
+                    setCanViewAnalytics(false);
+                    setActiveStaffCount(null);
+                } else {
+                    setCanViewAnalytics(true);
+                    setActiveStaffCount(
+                        data.active_approved_staff
+                    );
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setActiveStaffCount(null);
+                    setAnalyticsError(err.message);
+                }
+            } finally {
+                if (!ignore) {
+                    setAnalyticsLoading(false);
+                }
+            }
+        }
+
+        loadStaffAnalytics();
 
         return () => {
             ignore = true;
@@ -204,6 +248,10 @@ function Users() {
         setPendingError(null);
         setPendingStaff([]);
 
+        setAnalyticsLoading(true);
+        setAnalyticsError(null);
+        setActiveStaffCount(null);
+
         setRefreshVersion((previousVersion) =>
             previousVersion + 1
         );
@@ -286,15 +334,40 @@ function Users() {
                         </div>
                     </section>
 
-                    <section className="cf-stats">
-                        <StatCard
-                            label="TOTAL ACTIVE STAFF"
-                            icon="groups"
-                            color="green"
-                            value="—"
-                            description="Data unavailable"
-                        />
-                    </section>
+                    {canViewAnalytics && (
+                        <section className="cf-stats">
+                            <StatCard
+                                label="TOTAL ACTIVE STAFF"
+                                icon="groups"
+                                color="green"
+                                value={
+                                    analyticsLoading || analyticsError
+                                        ? "—"
+                                        : activeStaffCount
+                                }
+                                description={
+                                    analyticsLoading
+                                        ? "Loading staff statistics..."
+                                        : analyticsError
+                                            ? "Unable to retrieve statistics"
+                                            : "Active and approved staff members"
+                                }
+                            />
+                        </section>
+                    )}
+
+                    {analyticsError && (
+                        <div className="users-pending-error" role="alert">
+                            {analyticsError}
+
+                            <button
+                                type="button"
+                                onClick={refreshStaffDirectory}
+                            >
+                                Retry
+                            </button>
+                        </div>
+                    )}
 
                     {successMessage && (
                         <div className="users-success-message" role="status">

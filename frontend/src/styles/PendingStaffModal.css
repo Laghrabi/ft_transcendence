@@ -43,8 +43,8 @@
     height: 52px;
     flex-shrink: 0;
 
-    background-color: #d5edda;
-    color: #087c36;
+    background-color: #e1ecdf;
+    color: #4a7c59;
     border-radius: 50%;
 }
 
@@ -405,7 +405,7 @@
 }
 
 .pending-staff-approve:hover:not(:disabled) {
-    background-color: #06672d;
+    background-color: #3d684a;
 }
 
 .pending-staff-reject:hover:not(:disabled) {
