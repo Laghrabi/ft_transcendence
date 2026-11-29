@@ -85,6 +85,7 @@ function RegisterRightPanel() {
     loadRoles();
   }, []);
 
+  // Waiting 4 backend to provide the departments list
   useEffect(() => {
     async function loadDepartments() {
       try {
@@ -217,7 +218,6 @@ function RegisterRightPanel() {
           />
         </div>
 
-        {/* ROLE DROPDOWN */}
         <div className="register-field">
           <label htmlFor="register-role">ROLE</label>
           <select
@@ -244,7 +244,6 @@ function RegisterRightPanel() {
           </select>
         </div>
 
-        {/* DEPARTMENT DROPDOWN */}
         <div className="register-field">
           <label htmlFor="register-department">DEPARTMENT</label>
           <select
@@ -362,6 +361,11 @@ function RegisterRightPanel() {
           Already have staff credentials? <Link to="/login">Sign In</Link>
         </p>
         <small>CareFlow · Hospital Operations Platform</small>
+        <nav className="register-legal-links" aria-label="Legal and system status">
+          <Link to="/privacy">Privacy Policy</Link>
+          <Link to="/terms">Terms of Service</Link>
+          <a href="/status/">System Status</a>
+        </nav>
       </footer>
     </section>
   );
