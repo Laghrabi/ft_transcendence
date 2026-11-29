@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { getDepartments } from "../../api/auth";
+import { getDepartments, getCurrentUser } from "../../api/auth";
 
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
@@ -18,6 +18,33 @@ function getInitials(name) {
         .join("");
 }
 
+function hasAdministratorAccess(user) {
+    return (
+        user?.is_active === true &&
+        (
+            user.is_superuser === true ||
+            user.is_department_admin === true
+        )
+    );
+}
+
+function canManageDepartment(user, department) {
+    if (!user?.is_active || !department.is_active) {
+        return false;
+    }
+
+    if (user.is_superuser === true) {
+        return true;
+    }
+
+    return user.department_memberships?.some(
+        (membership) =>
+            membership.department_id === department.id &&
+            membership.role_name === "Administrator" &&
+            membership.department_is_active === true
+    ) === true;
+}
+
 function Departments() {
     const [departments, setDepartments] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -25,6 +52,8 @@ function Departments() {
     const [refreshVersion, setRefreshVersion] = useState(0);
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
+    const [currentUser, setCurrentUser] = useState(null);
+    const [openMenuId, setOpenMenuId] = useState(null);
 
     const [showNotifications, setShowNotifications] = useState(false);
 
@@ -42,13 +71,17 @@ function Departments() {
 
         async function loadDepartments() {
             try {
-                const data = await getDepartments();
+                const [user, data] = await Promise.all([
+                    getCurrentUser(),
+                    getDepartments(),
+                ]);
 
                 if (!Array.isArray(data)) {
                     throw new Error("Invalid departments response.");
                 }
 
                 if (!ignore) {
+                    setCurrentUser(user);
                     setDepartments(data);
                 }
             } catch (err) {
@@ -69,6 +102,53 @@ function Departments() {
         };
     }, [refreshVersion]);
 
+    useEffect(() => {
+        if (openMenuId === null) {
+            return;
+        }
+
+        function handleOutsideClick(event) {
+            if (
+                event.target instanceof Element &&
+                !event.target.closest(".department-actions")
+            ) {
+                setOpenMenuId(null);
+            }
+        }
+
+        function handleEscape(event) {
+            if (event.key === "Escape") {
+                setOpenMenuId(null);
+
+                document
+                    .getElementById(`department-action-${openMenuId}`)
+                    ?.focus();
+            }
+        }
+
+        document.addEventListener("pointerdown", handleOutsideClick);
+        document.addEventListener("keydown", handleEscape);
+
+        return () => {
+            document.removeEventListener(
+                "pointerdown",
+                handleOutsideClick
+            );
+
+            document.removeEventListener(
+                "keydown",
+                handleEscape
+            );
+        };
+    }, [openMenuId]);
+
+    const isSuperuser =
+        currentUser?.is_active === true &&
+        currentUser.is_superuser === true;
+
+    const canCreateDepartment =
+        hasAdministratorAccess(currentUser);
+
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
     const filteredDepartments = departments.filter((department) => {
@@ -86,9 +166,20 @@ function Departments() {
         return matchesSearch && matchesStatus;
     });
 
+    function toggleMenu(departmentId) {
+        setOpenMenuId((previousId) =>
+            previousId === departmentId
+                ? null
+                : departmentId
+        );
+    }
+
     function refreshDepartments() {
         setLoading(true);
         setError(null);
+        setOpenMenuId(null);
+        setCurrentUser(null);
+
         setRefreshVersion((previous) => previous + 1);
     }
 
@@ -131,6 +222,20 @@ function Departments() {
                             </p>
                         </div>
 
+                        {canCreateDepartment && (
+                            <button
+                                type="button"
+                                className="departments-create-button"
+                                disabled
+                            >
+                                <span className="material-symbols-outlined">
+                                    add_circle
+                                </span>
+
+                                Create Department
+                            </button>
+                        )}
+
                     </section>
 
                     <section className="departments-directory">
@@ -148,7 +253,10 @@ function Departments() {
                                     placeholder="Search departments or leads..."
                                     aria-label="Search departments or department leads"
                                     value={searchQuery}
-                                    onChange={(event) => setSearchQuery(event.target.value)}
+                                    onChange={(event) => {
+                                        setSearchQuery(event.target.value);
+                                        setOpenMenuId(null);
+                                    }}
                                 />
 
                             </div>
@@ -157,7 +265,10 @@ function Departments() {
                                 className="departments-status-filter"
                                 aria-label="Filter departments by status"
                                 value={statusFilter}
-                                onChange={(event) => setStatusFilter(event.target.value)}
+                                onChange={(event) => {
+                                    setStatusFilter(event.target.value);
+                                    setOpenMenuId(null);
+                                }}
                             >
                                 <option value="all">All Departments</option>
                                 <option value="active">Active</option>
@@ -301,14 +412,84 @@ function Departments() {
 
                                                     <button
                                                         type="button"
+                                                        id={`department-action-${department.id}`}
                                                         className="department-action-trigger"
                                                         aria-label={`Actions for ${department.name}`}
-                                                        disabled
+                                                        aria-expanded={openMenuId === department.id}
+                                                        onClick={() => toggleMenu(department.id)}
                                                     >
                                                         <span className="material-symbols-outlined">
                                                             more_vert
                                                         </span>
                                                     </button>
+
+                                                    {openMenuId === department.id && (
+                                                        <div className="department-action-menu">
+
+                                                            <button
+                                                                type="button"
+                                                                className="department-action-option"
+                                                                disabled
+                                                            >
+                                                                <span className="material-symbols-outlined">
+                                                                    visibility
+                                                                </span>
+
+                                                                View Details
+                                                            </button>
+
+                                                            {isSuperuser && department.is_active && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="department-action-option"
+                                                                    disabled
+                                                                >
+                                                                    <span className="material-symbols-outlined">
+                                                                        edit
+                                                                    </span>
+
+                                                                    Edit Department
+                                                                </button>
+                                                            )}
+
+                                                            {canManageDepartment(currentUser, department) && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="department-action-option"
+                                                                    disabled
+                                                                >
+                                                                    <span className="material-symbols-outlined">
+                                                                        group
+                                                                    </span>
+
+                                                                    Manage Staff
+                                                                </button>
+                                                            )}
+
+                                                            {isSuperuser && (
+                                                                <button
+                                                                    type="button"
+                                                                    className={
+                                                                        department.is_active
+                                                                            ? "department-action-option department-action-danger"
+                                                                            : "department-action-option department-action-success"
+                                                                    }
+                                                                    disabled
+                                                                >
+                                                                    <span className="material-symbols-outlined">
+                                                                        {department.is_active
+                                                                            ? "block"
+                                                                            : "check_circle"}
+                                                                    </span>
+
+                                                                    {department.is_active
+                                                                        ? "Deactivate Department"
+                                                                        : "Activate Department"}
+                                                                </button>
+                                                            )}
+
+                                                        </div>
+                                                    )}
 
                                                 </div>
                                             </td>

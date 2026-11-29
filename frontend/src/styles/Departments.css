@@ -327,3 +327,130 @@
     cursor: pointer;
 }
 
+/* Page heading */
+
+.departments-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+/* Create Department button */
+
+.departments-create-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    padding: 14px 22px;
+
+    background-color: var(--cf-primary);
+    color: #ffffff;
+
+    border: none;
+    border-radius: 12px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.departments-create-button:hover:not(:disabled) {
+    background-color: #3d684a;
+}
+
+/* Department actions dropdown */
+
+.department-action-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+
+    min-width: 220px;
+    padding: 6px;
+
+    background-color: #ffffff;
+    border: 1px solid var(--cf-border);
+    border-radius: 12px;
+
+    box-shadow: 0 8px 24px rgba(46, 50, 48, 0.12);
+}
+
+.department-action-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: 100%;
+    padding: 12px;
+
+    background: transparent;
+    color: var(--cf-text);
+
+    border: none;
+    border-radius: 7px;
+
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+
+    cursor: pointer;
+}
+
+.department-action-option:not(:last-child) {
+    border-bottom: 1px solid var(--cf-border, #e5e0d8);
+    border-radius: 0;
+}
+
+.department-action-option:hover:not(:disabled) {
+    background-color: var(--cf-surface);
+}
+
+.department-action-option .material-symbols-outlined {
+    font-size: 19px;
+}
+
+.department-action-danger {
+    color: var(--cf-error, #b83230);
+}
+
+.department-action-danger:hover:not(:disabled) {
+    background-color: var(--cf-error-container, #ffdad8);
+}
+
+.department-action-success {
+    color: var(--cf-primary);
+}
+
+.department-action-option:disabled,
+.departments-create-button:disabled {
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.department-action-option:focus-visible,
+.departments-create-button:focus-visible {
+    outline: 2px solid var(--cf-primary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 1050px) {
+    .department-actions {
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    .department-action-menu {
+        position: static;
+        margin-top: 8px;
+    }
+}
+
