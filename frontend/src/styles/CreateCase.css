@@ -453,36 +453,6 @@
   margin-top: 3px;
 }
 
-.create-preview-priority {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cf-create-case .priority-dot {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-
-.cf-create-case .priority-dot.low {
-  background: #a6afa4;
-}
-
-.cf-create-case .priority-dot.medium {
-  background: #4a7c59;
-}
-
-.cf-create-case .priority-dot.high {
-  background: #d8a020;
-}
-
-.cf-create-case .priority-dot.urgent {
-  background: #dc4141;
-}
-
 .create-actions {
   display: flex;
   align-items: stretch;

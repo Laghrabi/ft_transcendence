@@ -13,8 +13,6 @@ export default function CreateCase() {
   const [readStatus, setReadStatus] = useState({});
   const notificationButton = useRef(null);
 
-  const [priority, setPriority] = useState("Medium");
-
   function retryNotifications() {
     setNotificationStatus("loading");
     setNotificationRetry((attempt) => attempt + 1);
@@ -134,7 +132,7 @@ export default function CreateCase() {
                     </select>
                   </label>
 
-                  <label className="create-field">
+                  <label className="create-field create-full-width">
                     <span>
                       Reason for Visit / Case Type <b>*</b>
                     </span>
@@ -149,23 +147,6 @@ export default function CreateCase() {
                       <option>Pharmacy Request</option>
                       <option>Discharge</option>
                       <option>Other</option>
-                    </select>
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Priority <b>*</b>
-                    </span>
-                    <select
-                      value={priority}
-                      onChange={(event) =>
-                        setPriority(event.target.value)
-                      }
-                    >
-                      <option>Low</option>
-                      <option>Medium</option>
-                      <option>High</option>
-                      <option>Urgent</option>
                     </select>
                   </label>
 
@@ -222,8 +203,7 @@ export default function CreateCase() {
                       </option>
                       <option>Doctor</option>
                       <option>Nurse</option>
-                      <option>Pharmacist</option>
-                      <option>Operational Staff</option>
+                      <option>Administrator</option>
                     </select>
                   </label>
 
@@ -236,35 +216,21 @@ export default function CreateCase() {
                     </select>
                   </label>
 
-                  <div className="create-task-fields create-full-width">
-                    <label className="create-field">
-                      <span>
-                        Department <b>*</b>
-                      </span>
-                      <select disabled>
-                        <option>Select department</option>
-                      </select>
-                    </label>
+                  <label className="create-field">
+                    <span>
+                      Department <b>*</b>
+                    </span>
+                    <select disabled>
+                      <option>Select department</option>
+                    </select>
+                  </label>
 
-                    <label className="create-field">
-                      <span>
-                        Priority <b>*</b>
-                      </span>
-                      <select defaultValue="Medium">
-                        <option>Low</option>
-                        <option>Medium</option>
-                        <option>High</option>
-                        <option>Urgent</option>
-                      </select>
-                    </label>
-
-                    <label className="create-field">
-                      <span>
-                        Expected Completion <b>*</b>
-                      </span>
-                      <input type="datetime-local" required />
-                    </label>
-                  </div>
+                  <label className="create-field">
+                    <span>
+                      Expected Completion <b>*</b>
+                    </span>
+                    <input type="datetime-local" required />
+                  </label>
 
                   <label className="create-field create-full-width">
                     <span>Task Instructions</span>
@@ -391,25 +357,6 @@ export default function CreateCase() {
                     <div>
                       <h3>Case Type</h3>
                       <p>Not selected</p>
-                    </div>
-                  </div>
-
-                  <div className="create-preview-item">
-                    <div className="create-preview-icon">
-                      <span className="material-symbols-outlined">
-                        flag
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3>Priority</h3>
-
-                      <p className="create-preview-priority">
-                        <span
-                          className={`priority-dot ${priority.toLowerCase()}`}
-                        ></span>
-                        {priority}
-                      </p>
                     </div>
                   </div>
 
