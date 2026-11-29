@@ -6,6 +6,7 @@ import TermsOfService from "./pages/legal/TermsOfService.jsx";
 import Dashboard from "./pages/dashboard/Dashboard.jsx";
 import CasesList from "./pages/cases/CasesList.jsx";
 import Users from "./pages/admin/Users.jsx";
+import Departments from "./pages/admin/Departments.jsx";
 import CreateCase from "./pages/cases/CreateCase.jsx";
 import MyTasks from "./pages/my-tasks/MyTasks.jsx";
 
@@ -21,6 +22,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/cases" element={<CasesList />} />
         <Route path="/admin/users" element={<Users />} />
+        <Route path="/admin/departments" element={<Departments />} />
         <Route path="/cases/new" element={<CreateCase />} />
         <Route path="/my-tasks" element={<MyTasks />} />    
       </Routes>
