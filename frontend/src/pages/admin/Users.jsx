@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import {
     getStaffMembers,
     getPendingStaff,
+    getStaffDetails,
 } from "../../api/users";
 import { getStaffAnalytics } from "../../api/analytics";
 
@@ -34,6 +35,11 @@ function Users() {
     const [activityFilter, setActivityFilter] = useState("all");
     const [openMenuId, setOpenMenuId] = useState(null);
     const [selectedStaffId, setSelectedStaffId] = useState(null);
+    const [staffDetails, setStaffDetails] = useState(null);
+    const [loadingStaffId, setLoadingStaffId] = useState(null);
+    const [staffDetailsError, setStaffDetailsError] = useState(null);
+
+    const staffDetailsRequest = useRef(null);
     const [activityAction, setActivityAction] = useState(null);
     const [refreshVersion, setRefreshVersion] = useState(0);
     const [successMessage, setSuccessMessage] = useState("");
@@ -191,6 +197,12 @@ function Users() {
         };
     }, [openMenuId]);
 
+    useEffect(() => {
+        return () => {
+            staffDetailsRequest.current = null;
+        };
+    }, []);
+
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
     const filteredStaffMembers = staffMembers.filter((staff) => {
@@ -212,13 +224,43 @@ function Users() {
         );
     }
 
-    function openStaffDetails(staffId) {
+    async function openStaffDetails(staffId) {
+        if (staffDetailsRequest.current !== null) {
+            return;
+        }
+
+        const request = { staffId };
+        staffDetailsRequest.current = request;
+
         setOpenMenuId(null);
-        setSelectedStaffId(staffId);
+        setLoadingStaffId(staffId);
+        setStaffDetailsError(null);
+
+        try {
+            const data = await getStaffDetails(staffId);
+
+            if (staffDetailsRequest.current !== request) {
+                return;
+            }
+
+            setStaffDetails(data);
+            setSelectedStaffId(staffId);
+
+        } catch (err) {
+            if (staffDetailsRequest.current === request) {
+                setStaffDetailsError(err.message);
+            }
+        } finally {
+            if (staffDetailsRequest.current === request) {
+                staffDetailsRequest.current = null;
+                setLoadingStaffId(null);
+            }
+        }
     }
 
     function closeStaffDetails() {
         setSelectedStaffId(null);
+        setStaffDetails(null);
 
         document
             .getElementById(`users-action-trigger-${selectedStaffId}`)
@@ -249,6 +291,9 @@ function Users() {
         setLoading(true);
         setError(null);
         setOpenMenuId(null);
+        staffDetailsRequest.current = null;
+        setLoadingStaffId(null);
+        setStaffDetailsError(null);
 
         setPendingLoading(true);
         setPendingError(null);
@@ -327,6 +372,7 @@ function Users() {
                                     id="users-pending-trigger"
                                     className="users-pending-button"
                                     onClick={openPendingModal}
+                                    disabled={loadingStaffId !== null}
                                 >
                                     <span className="material-symbols-outlined">
                                         person_add
@@ -409,6 +455,19 @@ function Users() {
                                 <span className="material-symbols-outlined">
                                     close
                                 </span>
+                            </button>
+                        </div>
+                    )}
+
+                    {staffDetailsError && (
+                        <div className="users-pending-error" role="alert">
+                            {staffDetailsError}
+
+                            <button
+                                type="button"
+                                onClick={() => setStaffDetailsError(null)}
+                            >
+                                Dismiss
                             </button>
                         </div>
                     )}
@@ -570,12 +629,19 @@ function Users() {
                                                     type="button"
                                                     id={`users-action-trigger-${staff.id}`}
                                                     className="users-action-trigger"
-                                                    aria-label={`Actions for ${staff.name}`}
+                                                    aria-label={
+                                                        loadingStaffId === staff.id
+                                                            ? `Loading details for ${staff.name}`
+                                                            : `Actions for ${staff.name}`
+                                                    }
                                                     aria-expanded={openMenuId === staff.id}
+                                                    disabled={loadingStaffId !== null}
                                                     onClick={() => toggleMenu(staff.id)}
                                                 >
                                                     <span className="material-symbols-outlined">
-                                                        more_horiz
+                                                        {loadingStaffId === staff.id
+                                                            ? "hourglass_empty"
+                                                            : "more_horiz"}
                                                     </span>
                                                 </button>
 
@@ -634,6 +700,7 @@ function Users() {
                 <StaffDetailsModal
                     key={selectedStaffId}
                     staffId={selectedStaffId}
+                    staffDetails={staffDetails}
                     staffSummary={staffMembers.find(
                         (staff) => staff.id === selectedStaffId
                     )}

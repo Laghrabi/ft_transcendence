@@ -1,17 +1,14 @@
-import { useState, useEffect, useRef } from "react";
-import { getStaffDetails } from "../../api/users";
+import { useEffect, useRef } from "react";
 
 import "../../styles/StaffDetailsModal.css";
 
 function StaffDetailsModal({
     staffId,
+    staffDetails,
     staffSummary,
     onClose,
     getInitials
 }) {
-    const [staffDetails, setStaffDetails] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
 
     const dialogRef = useRef(null);
 
@@ -24,34 +21,6 @@ function StaffDetailsModal({
             dialog.close();
         };
     }, []);
-
-    useEffect(() => {
-        let ignore = false;
-
-        async function loadStaffDetails() {
-            try {
-                const data = await getStaffDetails(staffId);
-
-                if (!ignore) {
-                    setStaffDetails(data);
-                }
-            } catch (err) {
-                if (!ignore) {
-                    setError(err.message);
-                }
-            } finally {
-                if (!ignore) {
-                    setLoading(false);
-                }
-            }
-        }
-
-        loadStaffDetails();
-
-        return () => {
-            ignore = true;
-        };
-    }, [staffId]);
 
     function closeModal() {
         dialogRef.current.close();
@@ -140,19 +109,7 @@ function StaffDetailsModal({
 
                 <div className="staff-details-body">
 
-                    {loading && (
-                        <p className="staff-details-message">
-                            Loading staff details...
-                        </p>
-                    )}
-
-                    {!loading && error && (
-                        <p className="staff-details-message staff-details-error">
-                            {error}
-                        </p>
-                    )}
-
-                    {!loading && !error && staffDetails && (
+                    {staffDetails && (
                         <>
                             {/* Staff profile */}
                             <section className="staff-details-profile">
