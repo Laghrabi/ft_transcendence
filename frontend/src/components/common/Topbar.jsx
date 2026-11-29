@@ -1,6 +1,38 @@
+import { useEffect, useState } from "react";
+import { getCurrentUser } from "../../api/auth";
 import "../../styles/Common.css";
 
 export default function Topbar({ children }) {
+  const [profile, setProfile] = useState(null);
+  const [profileMessage, setProfileMessage] = useState("Loading profile…");
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      try {
+        const user = await getCurrentUser();
+        if (typeof user.name !== "string" || !user.name.trim()) {
+          throw new Error("Invalid profile");
+        }
+        if (active) {
+          setProfile(user);
+          setProfileMessage("");
+        }
+      } catch {
+        if (active) {
+          setProfileMessage("Profile unavailable");
+        }
+      }
+    }
+
+    loadProfile();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <header className="cf-topbar">
 
@@ -25,17 +57,18 @@ export default function Topbar({ children }) {
 
         {children}
 
-        {/* TODO: Display real authenticated user information. */}
         <div className="cf-profile">
-          <div className="cf-profile-text">
-            <strong>Account</strong>
-            <span>Profile unavailable</span>
+          <div className="cf-profile-text" aria-live="polite">
+            <strong>{profile?.name ?? "Account"}</strong>
+            {profileMessage && <span>{profileMessage}</span>}
           </div>
 
           <div className="cf-avatar" aria-hidden="true">
-            <span className="material-symbols-outlined">
-              person
-            </span>
+            {typeof profile?.avatar === "string" && profile.avatar && !avatarFailed ? (
+              <img src={profile.avatar} alt="" onError={() => setAvatarFailed(true)} />
+            ) : (
+              <span className="material-symbols-outlined">person</span>
+            )}
           </div>
         </div>
       </div>

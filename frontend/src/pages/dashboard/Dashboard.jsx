@@ -1,10 +1,10 @@
-
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
+import { getDashboardStats } from "../../api/analytics";
 import "../../styles/Dashboard.css";
 
 export default function Dashboard() {
@@ -13,6 +13,30 @@ export default function Dashboard() {
   const [notificationRetry, setNotificationRetry] = useState(0);
   const [readStatus, setReadStatus] = useState({});
 
+  const [stats, setStats] = useState(null);
+  const [statsMessage, setStatsMessage] = useState("Loading statistics…");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadStats() {
+      try {
+        const data = await getDashboardStats({ signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setStats(data);
+          setStatsMessage("");
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setStatsMessage(error.message);
+        }
+      }
+    }
+
+    loadStats();
+    return () => controller.abort();
+  }, []);
+
   const notificationButton = useRef(null);
 
   const isLoadingNotifications = notificationStatus === "loading";
@@ -20,13 +44,9 @@ export default function Dashboard() {
   const isSavingNotification =
     Object.values(readStatus).includes("saving");
 
-  // TODO: Add state for real dashboard statistics.
   // TODO: Add state for real attention and assigned tasks.
   // TODO: Add state for department workloads.
   // TODO: Add search state when real task data is available.
-  // TODO: Retrieve authenticated user profile.
-
-  // TODO: Fetch real dashboard data when backend APIs are ready.
 
   function retryNotifications() {
     setNotificationStatus("loading");
@@ -110,30 +130,29 @@ export default function Dashboard() {
             </div>
           </section>
 
-          {/* TODO: Replace unavailable values with real API data. */}
-          <section className="cf-stats">
+          <section className="cf-stats" aria-label="Dashboard statistics" aria-live="polite">
             <StatCard
               label="ACTIVE CASES"
               icon="folder_open"
-              color="green"
-              value="—"
-              description="Data unavailable"
+              color="green" 
+              value={stats?.active_cases ?? "—"}
+              description={statsMessage}
             />
 
             <StatCard
               label="PENDING TASKS"
               icon="pending_actions"
               color="beige"
-              value="—"
-              description="Data unavailable"
+              value={stats?.pending_tasks ?? "—"}
+              description={statsMessage}
             />
 
             <StatCard
               label="BLOCKED / OVERDUE"
               icon="warning"
               color="amber"
-              value="—"
-              description="Data unavailable"
+              value={stats?.blocked_or_overdue ?? "—"}
+              description={statsMessage}
               warning
             />
 
@@ -141,8 +160,8 @@ export default function Dashboard() {
               label="COMPLETED TODAY"
               icon="task_alt"
               color="green"
-              value="—"
-              description="Data unavailable"
+              value={stats?.completed_today ?? "—"}
+              description={statsMessage}
             />
           </section>
 
@@ -228,6 +247,8 @@ export default function Dashboard() {
             <Link to="/privacy">Privacy</Link>
             <span aria-hidden="true">•</span>
             <Link to="/terms">Terms</Link>
+            <span aria-hidden="true">•</span>
+            <a href="/status/">System Status</a>
           </nav>
         </main>
       </div>
