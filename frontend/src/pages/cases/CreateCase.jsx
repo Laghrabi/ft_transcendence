@@ -320,17 +320,6 @@ export default function CreateCase() {
                 </Link>
 
                 <button
-                  className="create-pdf-button"
-                  type="button"
-                  disabled
-                >
-                  <span className="material-symbols-outlined">
-                    description
-                  </span>
-                  Generate PDF
-                </button>
-
-                <button
                   className="create-submit"
                   type="submit"
                   disabled
@@ -450,63 +439,6 @@ export default function CreateCase() {
                       <small>Creation date</small>
                     </div>
                   </div>
-                </div>
-              </section>
-
-              <section className="create-pdf-preview">
-                <div className="create-pdf-heading">
-                  <h2 className="create-preview-title">
-                    PDF Preview
-                  </h2>
-
-                  <span className="create-preview-badge">
-                    <span className="material-symbols-outlined">
-                      visibility
-                    </span>
-                    Preview
-                  </span>
-                </div>
-
-                <div className="create-pdf-paper">
-                  <div className="create-pdf-brand">
-                    <div className="create-pdf-logo">
-                      <span className="material-symbols-outlined">
-                        medical_services
-                      </span>
-                    </div>
-
-                    <strong>CareFlow</strong>
-                  </div>
-
-                  <h3>Patient Case Summary</h3>
-
-                  <div className="create-pdf-details">
-                    <p>Patient: —</p>
-                    <p>MRN: —</p>
-                    <p>Case Type: —</p>
-                    <p>Priority: {priority}</p>
-                    <p>Created: —</p>
-                    <p>Created By: —</p>
-                  </div>
-
-                  <table className="create-pdf-table">
-                    <thead>
-                      <tr>
-                        <th>Initial Task</th>
-                        <th>Assigned To</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      <tr>
-                        <td>Not entered</td>
-                        <td>
-                          Not assigned
-                          <small>Due: —</small>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
                 </div>
               </section>
             </aside>
