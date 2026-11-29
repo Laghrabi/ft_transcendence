@@ -175,9 +175,11 @@ function RightPanel() {
         </p>
 
         <div>
-          <a href="/privacy">Privacy Policy</a>
+          <Link to="/privacy">Privacy Policy</Link>
           <span aria-hidden="true">•</span>
-          <a href="/terms">Terms of Service</a>
+          <Link to="/terms">Terms of Service</Link>
+          <span aria-hidden="true">•</span>
+          <a href="/status/">System Status</a>
         </div>
       </footer>
     </section>

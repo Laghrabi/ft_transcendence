@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registerUser, loginUser, getCurrentUser } from '../src/api/auth.js';
+import { registerUser, loginUser, getCurrentUser, getRoles } from '../src/api/auth.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'Content-Type': 'application/json' },
@@ -26,14 +26,27 @@ function mockFetch(t, replies, cookie = '') {
 
 test('registration sends CSRF header, cookies and expected fields', async t => {
   const calls = mockFetch(t, [json({ csrfToken: 'token' }), json({ message: 'Pending approval' }, 201)]);
-  assert.deepEqual(await registerUser('Staff', 'staff@example.com', 'Safe123!'), { message: 'Pending approval' });
+  assert.deepEqual(await registerUser('Staff', 'staff@example.com', 'Safe123!', 42, 73), { message: 'Pending approval' });
   assert.equal(calls[0][0], '/api/auth/csrf/');
   assert.equal(calls[0][1].credentials, 'include');
   assert.equal(calls[1][0], '/api/auth/register/');
   assert.equal(calls[1][1].method, 'POST');
   assert.equal(calls[1][1].credentials, 'include');
   assert.equal(calls[1][1].headers['X-CSRFToken'], 'token');
-  assert.deepEqual(JSON.parse(calls[1][1].body), { name: 'Staff', email: 'staff@example.com', password: 'Safe123!' });
+  assert.deepEqual(JSON.parse(calls[1][1].body), {
+    name: 'Staff',
+    email: 'staff@example.com',
+    password: 'Safe123!',
+    requested_role: 42,
+    requested_department: 73,
+  });
+});
+
+test('registration roles come from the public roles endpoint', async t => {
+  const roles = [{ id: 42, name: 'Doctor' }];
+  const calls = mockFetch(t, [json(roles)]);
+  assert.deepEqual(await getRoles(), roles);
+  assert.deepEqual(calls, [['/api/auth/roles/', { credentials: 'include' }]]);
 });
 
 test('login supports the CSRF cookie and retrieves current user', async t => {
