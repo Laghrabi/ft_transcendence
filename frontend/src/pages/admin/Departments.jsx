@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { getDepartments, getCurrentUser } from "../../api/auth";
+import { getDepartmentsAnalytics } from "../../api/analytics";
+import StatCard from "../../components/common/StatCard";
 
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
@@ -54,6 +56,9 @@ function Departments() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [currentUser, setCurrentUser] = useState(null);
     const [openMenuId, setOpenMenuId] = useState(null);
+    const [summary, setSummary] = useState(null);
+    const [summaryLoading, setSummaryLoading] = useState(true);
+    const [summaryError, setSummaryError] = useState(null);
 
     const [showNotifications, setShowNotifications] = useState(false);
 
@@ -101,6 +106,38 @@ function Departments() {
             ignore = true;
         };
     }, [refreshVersion]);
+
+    useEffect(() => {
+        if (!hasAdministratorAccess(currentUser)) {
+            return;
+        }
+
+        let ignore = false;
+
+        async function loadSummary() {
+            try {
+                const data = await getDepartmentsAnalytics();
+
+                if (!ignore) {
+                    setSummary(data);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setSummaryError(err.message);
+                }
+            } finally {
+                if (!ignore) {
+                    setSummaryLoading(false);
+                }
+            }
+        }
+
+        loadSummary();
+
+        return () => {
+            ignore = true;
+        };
+    }, [currentUser]);
 
     useEffect(() => {
         if (openMenuId === null) {
@@ -180,6 +217,10 @@ function Departments() {
         setOpenMenuId(null);
         setCurrentUser(null);
 
+        setSummary(null);
+        setSummaryLoading(true);
+        setSummaryError(null);
+
         setRefreshVersion((previous) => previous + 1);
     }
 
@@ -237,6 +278,71 @@ function Departments() {
                         )}
 
                     </section>
+
+                    {canCreateDepartment &&
+                        (summaryLoading || summaryError || summary) && (
+
+                        <section className="cf-stats departments-stats">
+
+                            <StatCard
+                                label="TOTAL DEPARTMENTS"
+                                icon="domain"
+                                color="green"
+                                value={summary?.total_departments ?? "—"}
+                                description={
+                                    summaryLoading
+                                        ? "Loading statistics..."
+                                        : summaryError
+                                            ? "Data unavailable"
+                                            : "Registered departments"
+                                }
+                            />
+
+                            <StatCard
+                                label="ACTIVE DEPARTMENTS"
+                                icon="verified_user"
+                                color="green"
+                                value={summary?.active_departments ?? "—"}
+                                description={
+                                    summary
+                                        ? `${summary.active_percentage}% of departments active`
+                                        : summaryLoading
+                                            ? "Loading statistics..."
+                                            : "Data unavailable"
+                                }
+                            />
+
+                            <StatCard
+                                label="UNASSIGNED STAFF"
+                                icon="groups"
+                                color="amber"
+                                value={summary?.unassigned_staff ?? "—"}
+                                description={
+                                    summaryLoading
+                                        ? "Loading statistics..."
+                                        : summaryError
+                                            ? "Data unavailable"
+                                            : "Awaiting department assignment"
+                                }
+                            />
+
+                        </section>
+                    )}
+
+                    {canCreateDepartment && summaryError && (
+                        <div className="departments-analytics-error" role="alert">
+
+                            {summaryError}
+
+                            <button
+                                type="button"
+                                onClick={refreshDepartments}
+                            >
+                                Retry
+                            </button>
+
+                        </div>
+                    )}
 
                     <section className="departments-directory">
 

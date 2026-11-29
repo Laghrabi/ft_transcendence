@@ -454,3 +454,43 @@
     }
 }
 
+/* Department analytics cards */
+
+.cf-dashboard .departments-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+/* Analytics error */
+
+.departments-analytics-error {
+    margin-bottom: 16px;
+    color: var(--cf-error, #b83230);
+    font-size: 13px;
+}
+
+.departments-analytics-error button {
+    margin-left: 10px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-family: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Responsive analytics layout */
+
+@media (max-width: 800px) {
+    .cf-dashboard .departments-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 550px) {
+    .cf-dashboard .departments-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
