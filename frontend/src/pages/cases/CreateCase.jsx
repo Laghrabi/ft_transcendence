@@ -14,6 +14,9 @@ export default function CreateCase() {
   const notificationButton = useRef(null);
   const [caseTitle, setCaseTitle] = useState("");
   const [caseType, setCaseType] = useState("");
+  const [patientName, setPatientName] = useState("");
+  const [patientIdCardNumber, setPatientIdCardNumber] = useState("");
+  const [patientGender, setPatientGender] = useState("");
 
   function retryNotifications() {
     setNotificationStatus("loading");
@@ -86,10 +89,54 @@ export default function CreateCase() {
                 </div>
 
                 <p className="create-description">
-                  Enter the case details and select the lead department.
+                  Enter the patient and case details and select the lead department.
                 </p>
 
                 <div className="create-fields">
+                  <label className="create-field">
+                    <span>
+                      Patient Full Name <b>*</b>
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Enter patient full name"
+                      value={patientName}
+                      onChange={(event) => setPatientName(event.target.value)}
+                      required
+                    />
+                  </label>
+
+                  <label className="create-field">
+                    <span>
+                      Patient ID Card Number <b>*</b>
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Enter patient ID card number"
+                      value={patientIdCardNumber}
+                      onChange={(event) => setPatientIdCardNumber(event.target.value)}
+                      required
+                    />
+                  </label>
+
+                  <label className="create-field">
+                    <span>
+                      Gender <b>*</b>
+                    </span>
+                    <select
+                      value={patientGender}
+                      onChange={(event) => setPatientGender(event.target.value)}
+                      required
+                    >
+                      <option value="" disabled>
+                        Select gender
+                      </option>
+                      <option>Male</option>
+                      <option>Female</option>
+                      <option>Other</option>
+                    </select>
+                  </label>
+
                   <label className="create-field create-full-width">
                     <span>
                       Case Title <b>*</b>
@@ -319,6 +366,21 @@ export default function CreateCase() {
                   <div className="create-preview-item">
                     <div className="create-preview-icon">
                       <span className="material-symbols-outlined">
+                        person
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3>Patient</h3>
+                      <p>{patientName.trim() || "Not entered"}</p>
+                      <small>Patient ID Card Number: {patientIdCardNumber.trim() || "—"}</small>
+                      <small>Gender: {patientGender || "—"}</small>
+                    </div>
+                  </div>
+
+                  <div className="create-preview-item">
+                    <div className="create-preview-icon">
+                      <span className="material-symbols-outlined">
                         description
                       </span>
                     </div>
@@ -368,6 +430,64 @@ export default function CreateCase() {
                       <small>Creation date</small>
                     </div>
                   </div>
+                </div>
+              </section>
+
+              <section className="create-pdf-preview">
+                <div className="create-pdf-heading">
+                  <h2 className="create-preview-title">
+                    PDF Preview
+                  </h2>
+
+                  <span className="create-preview-badge">
+                    <span className="material-symbols-outlined">
+                      visibility
+                    </span>
+                    Preview
+                  </span>
+                </div>
+
+                <div className="create-pdf-paper">
+                  <div className="create-pdf-brand">
+                    <div className="create-pdf-logo">
+                      <span className="material-symbols-outlined">
+                        medical_services
+                      </span>
+                    </div>
+
+                    <strong>CareFlow</strong>
+                  </div>
+
+                  <h3>Patient Case Summary</h3>
+
+                  <div className="create-pdf-details">
+                    <p>Case Title: {caseTitle.trim() || "—"}</p>
+                    <p>Patient: {patientName.trim() || "—"}</p>
+                    <p>Patient ID Card Number: {patientIdCardNumber.trim() || "—"}</p>
+                    <p>Gender: {patientGender || "—"}</p>
+                    <p>Case Type: {caseType.trim() || "—"}</p>
+                    <p>Created: —</p>
+                    <p>Created By: —</p>
+                  </div>
+
+                  <table className="create-pdf-table">
+                    <thead>
+                      <tr>
+                        <th>Initial Task</th>
+                        <th>Assigned To</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      <tr>
+                        <td>Not entered</td>
+                        <td>
+                          Not assigned
+                          <small>Due: —</small>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
               </section>
             </aside>
