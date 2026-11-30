@@ -10,6 +10,7 @@ function AddDepartmentStaff({
     members,
     onCancel,
     onAssigned,
+    onBusyChange,
 }) {
     const [staffMembers, setStaffMembers] = useState([]);
     const [selectedId, setSelectedId] = useState("");
@@ -75,6 +76,7 @@ function AddDepartmentStaff({
         }
 
         submittingRef.current = true;
+        onBusyChange(true);
 
         setSubmitting(true);
         setError(null);
@@ -95,6 +97,7 @@ function AddDepartmentStaff({
         } finally {
             submittingRef.current = false;
             setSubmitting(false);
+            onBusyChange(false);
         }
 
         onAssigned(

@@ -21,6 +21,15 @@ function DepartmentDetailsModal({
 
     const dialogRef = useRef(null);
 
+    const [busy, setBusy] = useState(false);
+
+    const busyRef = useRef(false);
+
+    function handleBusyChange(value) {
+        busyRef.current = value;
+        setBusy(value);
+    }
+
     useEffect(() => {
         const dialog = dialogRef.current;
 
@@ -32,8 +41,20 @@ function DepartmentDetailsModal({
     }, []);
 
     function closeModal() {
+        if (busyRef.current) {
+            return;
+        }
+
         dialogRef.current.close();
         onClose();
+    }
+
+    function changeTab(tab) {
+        if (busyRef.current) {
+            return;
+        }
+    
+        setActiveTab(tab);
     }
 
     function handleCancel(event) {
@@ -78,6 +99,7 @@ function DepartmentDetailsModal({
                     className="department-details-close"
                     aria-label="Close department details"
                     onClick={closeModal}
+                    disabled={busy}
                 >
                     <span className="material-symbols-outlined">
                         close
@@ -99,7 +121,8 @@ function DepartmentDetailsModal({
                             : "department-details-tab"
                     }
                     aria-pressed={activeTab === "overview"}
-                    onClick={() => setActiveTab("overview")}
+                    onClick={() => changeTab("overview")}
+                    disabled={busy}
                 >
                     <span className="material-symbols-outlined">
                         info
@@ -133,7 +156,8 @@ function DepartmentDetailsModal({
                             : "department-details-tab"
                     }
                     aria-pressed={activeTab === "settings"}
-                    onClick={() => setActiveTab("settings")}
+                    onClick={() => changeTab("settings")}
+                    disabled={busy}
                 >
                     <span className="material-symbols-outlined">
                         settings
@@ -162,6 +186,7 @@ function DepartmentDetailsModal({
                         canManageStaff={canManageStaff}
                         membershipVersion={membershipVersion}
                         onMembershipChanged={onMembershipChanged}
+                        onBusyChange={handleBusyChange}
                     />
                 )}
 
@@ -171,6 +196,7 @@ function DepartmentDetailsModal({
                         canManageStaff={canManageStaff}
                         canChangeDepartmentStatus={canChangeDepartmentStatus}
                         onSuccess={onSettingsSaved}
+                        onBusyChange={handleBusyChange}
                     />
                 )}
 

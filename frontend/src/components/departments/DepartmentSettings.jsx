@@ -13,6 +13,7 @@ function DepartmentSettings({
     canManageStaff,
     canChangeDepartmentStatus,
     onSuccess,
+    onBusyChange,
 }) {
     const [isActive, setIsActive] = useState(
         department.is_active
@@ -80,6 +81,7 @@ function DepartmentSettings({
         }
     
         savingRef.current = true;
+        onBusyChange(true);
     
         setSaving(true);
         setError(null);
@@ -122,6 +124,7 @@ function DepartmentSettings({
         } finally {
             savingRef.current = false;
             setSaving(false);
+            onBusyChange(false);
         }
     
         onSuccess(message);

@@ -23,6 +23,7 @@ function DepartmentStaffMembers({
     canManageStaff,
     membershipVersion,
     onMembershipChanged,
+    onBusyChange,
 }) {
     const [members, setMembers] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -131,6 +132,7 @@ function DepartmentStaffMembers({
         const member = memberToRemove;
     
         removingRef.current = true;
+        onBusyChange(true);
     
         setRemoving(true);
         setRemoveError(null);
@@ -148,6 +150,7 @@ function DepartmentStaffMembers({
         } finally {
             removingRef.current = false;
             setRemoving(false);
+            onBusyChange(false);
         }
     
         const message =
@@ -273,6 +276,7 @@ function DepartmentStaffMembers({
                     members={members}
                     onCancel={() => setShowAddStaff(false)}
                     onAssigned={handleStaffAssigned}
+                    onBusyChange={onBusyChange}
                 />
             )}
 
