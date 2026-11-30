@@ -464,15 +464,17 @@
 /* Edit Department modal */
 
 .department-details-modal.department-edit-modal {
-    width: min(560px, calc(100% - 32px));
+    width: min(700px, calc(100% - 32px));
 }
 
 .department-edit-body {
     display: flex;
     flex-direction: column;
-    gap: 22px;
-    padding: 24px;
+    gap: 24px;
+    padding: 28px;
 }
+
+/* Form fields */
 
 .department-edit-field {
     display: flex;
@@ -481,24 +483,46 @@
 }
 
 .department-edit-field label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
     color: var(--cf-text);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
 }
+
+/* Required field indicator */
+
+.department-edit-required {
+    color: #dc3545;
+}
+
+/* Information icon */
+
+.department-edit-info {
+    color: var(--cf-muted);
+    font-size: 18px;
+    cursor: help;
+}
+
+/* Input and textarea */
 
 .department-edit-field input,
 .department-edit-field textarea {
     width: 100%;
-    padding: 12px 14px;
+    padding: 13px 16px;
 
     background-color: #ffffff;
     color: var(--cf-text);
 
-    border: 1px solid var(--cf-border, #e5e0d8);
-    border-radius: 8px;
+    border: 1px solid #d9d9df;
+    border-radius: 10px;
 
     font-family: inherit;
-    font-size: 14px;
+    font-size: 15px;
+
+    box-sizing: border-box;
 }
 
 .department-edit-field input:focus,
@@ -507,16 +531,62 @@
     outline-offset: -1px;
 }
 
+/* Read-only Department ID */
+
+.department-edit-id-row {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    align-items: center;
+    gap: 20px;
+}
+
 .department-edit-field input[readonly] {
-    background-color: var(--cf-surface, #f5f1ea);
-    color: var(--cf-muted);
+    background-color: #f2f0ed;
+    color: #777b84;
     cursor: default;
 }
 
+/* Read-only explanation */
+
+.department-edit-readonly-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    color: #777b84;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.department-edit-readonly-note .material-symbols-outlined {
+    font-size: 22px;
+    flex-shrink: 0;
+}
+
+/* Description textarea */
+
 .department-edit-field textarea {
-    min-height: 120px;
+    min-height: 130px;
     resize: vertical;
     line-height: 1.6;
+}
+
+/* Description character counter */
+
+.department-edit-character-count {
+    align-self: flex-end;
+
+    color: #777b84;
+    font-size: 12px;
+}
+
+/* Responsive ID field */
+
+@media (max-width: 480px) {
+    .department-edit-id-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
 }
 
 /* Error message */

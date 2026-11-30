@@ -84,7 +84,7 @@ function DepartmentOverview({
                             </span>
 
                             <span className="department-overview-value">
-                                #{department.id}
+                                {`DEP-${String(department.id).padStart(3, "0")}`}
                             </span>
                         </div>
 

@@ -380,11 +380,6 @@ function Departments() {
         setIsCreateModalOpen(false);
         setEligibleLeads([]);
 
-        detailsRequest.current = null;
-        setDetailsModal(null);
-        setDetailsLoadingId(null);
-        setDetailsError(null);
-
         document
             .getElementById("departments-create-trigger")
             ?.focus();
@@ -488,11 +483,17 @@ function Departments() {
         setError(null);
         setOpenMenuId(null);
         setCurrentUser(null);
+
         createRequest.current = null;
         setCreateLoading(false);
         setCreateError(null);
         setIsCreateModalOpen(false);
         setEligibleLeads([]);
+
+        detailsRequest.current = null;
+        setDetailsModal(null);
+        setDetailsLoadingId(null);
+        setDetailsError(null);
 
         setSummary(null);
         setSummaryLoading(true);
