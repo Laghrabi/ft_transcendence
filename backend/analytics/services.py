@@ -6,6 +6,24 @@ from django.db.models import Q
 from accounts.permissions import can_view_hospital_analytics , can_view_department_analytics
 
 
+def get_analytics_scope(user):
+
+    if can_view_hospital_analytics(user):
+        tasks = Task.objects.all()
+        cases = Case.objects.all()
+        departments = Department.objects.filter(is_active=True)
+        
+    else :
+        department_ids = DepartmentMembership.objects.filter(user=user).values_list("department_id", flat=True)
+        departments = Department.objects.filter(id__in=department_ids,is_active=True)
+        allowed_department_ids = [department.id for department in departments if can_view_department_analytics(user, department)]
+        #here i check the allowed department in the all department the user belong to 
+        departments = departments.filter(id__in=allowed_department_ids,is_active=True)
+        tasks = Task.objects.filter(assigned_department_id__in=allowed_department_ids)
+        cases = Case.objects.filter(lead_department_id__in=allowed_department_ids)
+    return cases, tasks, departments
+
+
 def get_analytics_summary(department_id=None, start_date=None, end_date=None):
 
     if department_id is not None:
@@ -123,20 +141,7 @@ def get_department_metrics(department_id):
 
 def get_dashboard_summary(user):
     
-    if can_view_hospital_analytics(user):
-        tasks = Task.objects.all()
-        cases = Case.objects.all()
-        departments = Department.objects.filter(is_active=True)
-        
-    else :
-        department_ids = DepartmentMembership.objects.filter(user=user).values_list("department_id", flat=True)
-        departments = Department.objects.filter(id__in=department_ids,is_active=True)
-        allowed_department_ids = [department.id for department in departments if can_view_department_analytics(user, department)]
-        #here i check the allowed department in the all department the user belong to 
-        departments = departments.filter(id__in=allowed_department_ids,is_active=True)
-        tasks = Task.objects.filter(assigned_department_id__in=allowed_department_ids)
-        cases = Case.objects.filter(lead_department_id__in=allowed_department_ids)
-        
+    cases, tasks, departments = get_analytics_scope(user)
         
     active_cases = cases.filter(status=Case.Status.OPEN).count()
     pending_tasks = tasks.filter(status__in=[Task.Status.ASSIGNED,Task.Status.IN_PROGRESS]).count()
@@ -260,3 +265,41 @@ def get_department_workload(departments, tasks):
             })
 
     return workload
+
+
+def get_cases_overview(user):
+
+    cases, _, _ = get_analytics_scope(user)
+
+    today = timezone.localdate()
+
+    cases_created_today = cases.filter(created_at__date=today).count()
+    open_cases = cases.filter(status=Case.Status.OPEN).count()
+    blocked_cases = cases.filter(status=Case.Status.OPEN,tasks__status=Task.Status.BLOCKED).distinct().count()
+    closed_cases = cases.filter(status=Case.Status.CLOSED).count()
+
+    return {
+        "cases_created_today": cases_created_today,
+        "open_cases": open_cases,
+        "blocked_cases": blocked_cases,
+        "closed_cases": closed_cases
+    }
+
+
+def get_my_tasks_overview(user):
+
+    tasks = Task.objects.filter(current_assignee=user)
+
+    today = timezone.localdate()
+
+    due_today = tasks.filter(due_at__date=today,status__in=Task.ACTIVE_STATUSES).count()
+    in_progress = tasks.filter(status=Task.Status.IN_PROGRESS).count()
+    blocked_tasks = tasks.filter(status=Task.Status.BLOCKED).count()
+    completed_today = tasks.filter(status=Task.Status.COMPLETED,completed_at__date=today).count()
+
+    return {
+        "due_today": due_today,
+        "in_progress": in_progress,
+        "blocked_tasks": blocked_tasks,
+        "completed_today": completed_today
+    }
