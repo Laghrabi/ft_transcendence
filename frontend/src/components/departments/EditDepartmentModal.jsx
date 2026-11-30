@@ -152,69 +152,105 @@ function EditDepartmentModal({
 
                 <div className="department-edit-body">
 
-                    {submitError && (
-                        <div
-                            className="department-edit-error"
-                            role="alert"
-                        >
-                            {submitError}
+                        {submitError && (
+                            <div
+                                className="department-edit-error"
+                                role="alert"
+                            >
+                                {submitError}
+                            </div>
+                        )}
+
+                        {/* Department ID */}
+
+                        <div className="department-edit-field">
+
+                            <label htmlFor="edit-department-id">
+                                Department ID
+
+                                <span
+                                    className="material-symbols-outlined department-edit-info"
+                                    title="The department ID cannot be modified."
+                                >
+                                    info
+                                </span>
+                            </label>
+
+                            <div className="department-edit-id-row">
+
+                                <input
+                                    id="edit-department-id"
+                                    type="text"
+                                    value={`DEP-${String(department.id).padStart(3, "0")}`}
+                                    readOnly
+                                />
+
+                                <div className="department-edit-readonly-note">
+
+                                    <span className="material-symbols-outlined">
+                                        lock
+                                    </span>
+
+                                    <span>
+                                        System generated
+                                        <br />
+                                        (read-only)
+                                    </span>
+
+                                </div>
+
+                            </div>
+
                         </div>
-                    )}
 
-                    <div className="department-edit-field">
+                        {/* Department Name */}
 
-                        <label htmlFor="edit-department-id">
-                            Department ID
-                        </label>
+                        <div className="department-edit-field">
 
-                        <input
-                            id="edit-department-id"
-                            type="text"
-                            value={`#${department.id}`}
-                            readOnly
-                        />
+                            <label htmlFor="edit-department-name">
+                                Department Name
+                                <span className="department-edit-required">*</span>
+                            </label>
 
-                    </div>
+                            <input
+                                id="edit-department-name"
+                                type="text"
+                                value={name}
+                                onChange={(event) =>
+                                    setName(event.target.value)
+                                }
+                                maxLength={100}
+                                required
+                                disabled={submitting}
+                            />
 
-                    <div className="department-edit-field">
+                        </div>
 
-                        <label htmlFor="edit-department-name">
-                            Department Name *
-                        </label>
+                        {/* Description */}
 
-                        <input
-                            id="edit-department-name"
-                            type="text"
-                            value={name}
-                            onChange={(event) =>
-                                setName(event.target.value)
-                            }
-                            maxLength={100}
-                            required
-                            disabled={submitting}
-                        />
+                        <div className="department-edit-field">
 
-                    </div>
+                            <label htmlFor="edit-department-description">
+                                Description
+                            </label>
 
-                    <div className="department-edit-field">
+                            <textarea
+                                id="edit-department-description"
+                                value={description}
+                                onChange={(event) =>
+                                    setDescription(event.target.value)
+                                }
+                                rows={5}
+                                disabled={submitting}
+                            />
 
-                        <label htmlFor="edit-department-description">
-                            Description
-                        </label>
+                            <span className="department-edit-character-count">
+                                {description.length} characters
+                            </span>
 
-                        <textarea
-                            id="edit-department-description"
-                            value={description}
-                            onChange={(event) =>
-                                setDescription(event.target.value)
-                            }
-                            rows={5}
-                            disabled={submitting}
-                        />
+                        </div>
 
                     </div>
-
-                </div>
 
                 <footer className="department-edit-footer">
 
