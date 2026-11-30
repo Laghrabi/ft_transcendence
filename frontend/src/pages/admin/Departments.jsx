@@ -157,7 +157,15 @@ function Departments() {
                 }
             } catch (err) {
                 if (!ignore) {
-                    setError(err.message);
+                    setError(
+                        err.message || "Failed to retrieve departments."
+                    );
+            
+                    setSummaryLoading(false);
+            
+                    setSummaryError(
+                        "Unable to refresh department statistics."
+                    );
                 }
             } finally {
                 if (!ignore) {
@@ -174,7 +182,9 @@ function Departments() {
     }, [refreshVersion]);
 
     useEffect(() => {
-        if (!hasAdministratorAccess(currentUser)) {
+        if (loading || error ||
+            !hasAdministratorAccess(currentUser)
+        ) {
             return;
         }
 
@@ -203,10 +213,10 @@ function Departments() {
         return () => {
             ignore = true;
         };
-    }, [currentUser]);
+    }, [currentUser, loading, error]);
 
     useEffect(() => {
-        if (!currentUser) {
+        if (loading || error || !currentUser) {
             return;
         }
 
@@ -247,7 +257,7 @@ function Departments() {
         return () => {
             ignore = true;
         };
-    }, [currentUser, departments]);
+    }, [currentUser, departments, loading, error]);
 
     useEffect(() => {
         if (openMenuId === null) {
@@ -498,6 +508,16 @@ function Departments() {
 
     function handleMembershipChanged(message) {
         setSuccessMessage(message);
+    
+        setLoading(true);
+        setError(null);
+    
+        setSummary(null);
+        setSummaryLoading(true);
+        setSummaryError(null);
+    
+        setDepartmentStats({});
+        setDepartmentStatsError(false);
     
         setRefreshVersion((previous) => previous + 1);
     }
