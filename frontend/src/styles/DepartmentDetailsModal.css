@@ -157,22 +157,6 @@
     padding: 28px;
 }
 
-/* Temporary tab content */
-
-.department-details-placeholder h3 {
-    margin: 0 0 16px;
-    color: var(--cf-text);
-    font-size: 18px;
-}
-
-.department-details-placeholder p {
-    margin: 0 0 12px;
-    color: var(--cf-muted);
-    font-size: 14px;
-    line-height: 1.6;
-    overflow-wrap: anywhere;
-}
-
 /* Responsive layout */
 
 @media (max-width: 600px) {

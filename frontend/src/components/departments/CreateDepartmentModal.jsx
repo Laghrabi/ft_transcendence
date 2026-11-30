@@ -187,6 +187,7 @@ function CreateDepartmentModal({
                                 setDescription(event.target.value)
                             }
                             rows={4}
+                            disabled={submitting}
                         />
                     </div>
 

@@ -193,6 +193,7 @@ function DepartmentDetailsModal({
 
                 {activeTab === "settings" && (
                     <DepartmentSettings
+                        key={`${department.id}-${department.is_active}-${department.accepts_new_tasks}`}
                         department={department}
                         canManageStaff={canManageStaff}
                         canChangeDepartmentStatus={canChangeDepartmentStatus}

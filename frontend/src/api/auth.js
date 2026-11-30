@@ -49,23 +49,28 @@ async function getCsrfToken() {
 }
 
 async function writeAuth(endpoint, body, method) {
-    const csrfToken = await getCsrfToken();
+  const csrfToken = await getCsrfToken();
 
-    const response = await authFetch(endpoint, {
-        method: method,
-        credentials: "include",
-        headers: {
-            "Content-Type": "application/json",
-            "X-CSRFToken": csrfToken,
-        },
-        body: JSON.stringify(body),
-    });
+  let response;
 
-    return readResponse(response);
-}
+  try {
+      response = await authFetch(endpoint, {
+          method: method,
+          credentials: "include",
+          headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": csrfToken,
+          },
+          body: JSON.stringify(body),
+      });
 
-function postAuth(endpoint, body) {
-    return writeAuth(endpoint, body, "POST");
+  } catch {
+      throw new Error(
+          "The connection was interrupted. The operation may have succeeded. Please refresh and verify before retrying."
+      );
+  }
+
+  return readResponse(response);
 }
 
 export function registerUser(name, email, password, roleId, departmentId) {
@@ -146,16 +151,25 @@ export function addDepartmentMember(departmentId, userId) {
 export async function removeDepartmentMember(membershipId) {
   const csrfToken = await getCsrfToken();
 
-  const response = await authFetch(
-      `/api/auth/memberships/${membershipId}/`,
-      {
-          method: "DELETE",
-          credentials: "include",
-          headers: {
-              "X-CSRFToken": csrfToken,
-          },
-      }
-  );
+  let response;
+
+  try {
+      response = await authFetch(
+          `/api/auth/memberships/${membershipId}/`,
+          {
+              method: "DELETE",
+              credentials: "include",
+              headers: {
+                  "X-CSRFToken": csrfToken,
+              },
+          }
+      );
+
+  } catch {
+      throw new Error(
+          "The connection was interrupted. The staff member may have been removed. Please refresh and verify before retrying."
+      );
+  }
 
   if (response.status === 204) {
       return null;

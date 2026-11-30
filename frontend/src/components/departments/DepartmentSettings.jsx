@@ -162,6 +162,11 @@ function DepartmentSettings({
                                 checked={isActive}
                                 onChange={() => setIsActive(true)}
                                 disabled={!canChangeStatus}
+                                title={
+                                    taskAcceptanceChanged
+                                        ? "Save or cancel the task acceptance changes first."
+                                        : undefined
+                                }
                             />
 
                             <div className="department-settings-option-content">
@@ -193,6 +198,11 @@ function DepartmentSettings({
                                 checked={!isActive}
                                 onChange={() => setIsActive(false)}
                                 disabled={!canChangeStatus}
+                                title={
+                                    taskAcceptanceChanged
+                                        ? "Save or cancel the task acceptance changes first."
+                                        : undefined
+                                }
                             />
 
                             <div className="department-settings-option-content">
@@ -248,6 +258,11 @@ function DepartmentSettings({
                             )
                         }
                         disabled={!canChangeTaskAcceptance}
+                        title={
+                            statusChanged
+                                ? "Save or cancel the department status changes first."
+                                : undefined
+                        }
                     >
                         <span className="department-settings-toggle-thumb" />
                     </button>

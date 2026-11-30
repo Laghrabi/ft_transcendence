@@ -1,13 +1,6 @@
 function formatDate(value) {
     if (!value) {
-        return date.toLocaleString("en-US", {
-            month: "short",
-            day: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: true,
-        });
+        return "Not available";
     }
 
     const date = new Date(value);
@@ -16,12 +9,13 @@ function formatDate(value) {
         return "Not available";
     }
 
-    return date.toLocaleString("en-GB", {
-        day: "2-digit",
+    return date.toLocaleString("en-US", {
         month: "short",
+        day: "2-digit",
         year: "numeric",
-        hour: "2-digit",
+        hour: "numeric",
         minute: "2-digit",
+        hour12: true,
     });
 }
 

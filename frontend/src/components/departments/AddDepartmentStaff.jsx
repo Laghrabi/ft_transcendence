@@ -17,7 +17,9 @@ function AddDepartmentStaff({
 
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState(null);
+    const [loadError, setLoadError] = useState(null);
+    const [submitError, setSubmitError] = useState(null);
+    const [retryVersion, setRetryVersion] = useState(0);
 
     const submittingRef = useRef(false);
 
@@ -38,7 +40,9 @@ function AddDepartmentStaff({
 
             } catch (err) {
                 if (!ignore) {
-                    setError(err.message);
+                    setLoadError(
+                        err.message || "Failed to retrieve staff members."
+                    );
                 }
 
             } finally {
@@ -53,7 +57,7 @@ function AddDepartmentStaff({
         return () => {
             ignore = true;
         };
-    }, []);
+    }, [retryVersion]);
 
     const assignedUserIds = new Set(
         members.map((member) => member.user)
@@ -70,8 +74,23 @@ function AddDepartmentStaff({
         (staff) => String(staff.id) === selectedId
     );
 
+    function retry() {
+        setLoading(true);
+        setLoadError(null);
+        setSubmitError(null);
+        setSelectedId("");
+        setStaffMembers([]);
+
+        setRetryVersion((previous) => previous + 1);
+    }
+
     async function handleAssign() {
-        if (submittingRef.current || !selectedStaff) {
+        if (
+            submittingRef.current ||
+            loading ||
+            loadError ||
+            !selectedStaff
+        ) {
             return;
         }
 
@@ -79,7 +98,7 @@ function AddDepartmentStaff({
         onBusyChange(true);
 
         setSubmitting(true);
-        setError(null);
+        setSubmitError(null);
 
         try {
             await addDepartmentMember(
@@ -88,7 +107,7 @@ function AddDepartmentStaff({
             );
 
         } catch (err) {
-            setError(
+            setSubmitError(
                 err.message || "Failed to assign staff member."
             );
 
@@ -126,21 +145,37 @@ function AddDepartmentStaff({
 
             </div>
 
-            {error && (
+            {submitError && (
                 <div
                     className="department-edit-error"
                     role="alert"
                 >
-                    {error}
+                    {submitError}
                 </div>
             )}
 
             {loading ? (
                 <p>Loading eligible staff members...</p>
+
+            ) : loadError ? (
+                <div
+                    className="department-edit-error"
+                    role="alert"
+                >
+                    <span>{loadError}</span>
+
+                    <button
+                        type="button"
+                        className="department-edit-cancel"
+                        onClick={retry}
+                    >
+                        Retry
+                    </button>
+                </div>
+
             ) : eligibleStaff.length === 0 ? (
-                <p>
-                    No eligible staff members available.
-                </p>
+                <p>No eligible staff members available.</p>
+
             ) : (
                 <StaffSelector
                     staffMembers={eligibleStaff}
@@ -169,6 +204,7 @@ function AddDepartmentStaff({
                     disabled={
                         loading ||
                         submitting ||
+                        !!loadError ||
                         !selectedStaff
                     }
                 >

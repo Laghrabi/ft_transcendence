@@ -136,7 +136,7 @@ function Departments() {
     const [readStatus, setReadStatus] = useState({});
 
     const notificationButton = useRef(null);
-    
+
     useEffect(() => {
         let ignore = false;
 
@@ -154,15 +154,38 @@ function Departments() {
                 if (!ignore) {
                     setCurrentUser(user);
                     setDepartments(data);
+
+                    setDetailsModal((previous) => {
+                        if (
+                            previous === null ||
+                            previous.mode !== "view"
+                        ) {
+                            return previous;
+                        }
+
+                        const updatedDepartment = data.find(
+                            (department) =>
+                                department.id === previous.department.id
+                        );
+
+                        if (!updatedDepartment) {
+                            return null;
+                        }
+
+                        return {
+                            ...previous,
+                            department: updatedDepartment,
+                        };
+                    });
                 }
             } catch (err) {
                 if (!ignore) {
                     setError(
                         err.message || "Failed to retrieve departments."
                     );
-            
+
                     setSummaryLoading(false);
-            
+
                     setSummaryError(
                         "Unable to refresh department statistics."
                     );
@@ -193,6 +216,12 @@ function Departments() {
         async function loadSummary() {
             try {
                 const data = await getDepartmentsAnalytics();
+
+                if (data === null) {
+                    throw new Error(
+                        "You do not have permission to view hospital department statistics."
+                    );
+                }
 
                 if (!ignore) {
                     setSummary(data);
@@ -230,6 +259,12 @@ function Departments() {
         async function loadDepartmentStats(departmentId) {
             try {
                 const data = await getDepartmentAnalytics(departmentId);
+
+                if (data === null) {
+                    throw new Error(
+                        "You do not have permission to view this department's statistics."
+                    );
+                }
 
                 if (!ignore) {
                     setDepartmentStats((previous) => ({
@@ -508,17 +543,17 @@ function Departments() {
 
     function handleMembershipChanged(message) {
         setSuccessMessage(message);
-    
+
         setLoading(true);
         setError(null);
-    
+
         setSummary(null);
         setSummaryLoading(true);
         setSummaryError(null);
-    
+
         setDepartmentStats({});
         setDepartmentStatsError(false);
-    
+
         setRefreshVersion((previous) => previous + 1);
     }
 
@@ -707,6 +742,31 @@ function Departments() {
                                 <span className="material-symbols-outlined">
                                     close
                                 </span>
+                            </button>
+
+                        </div>
+                    )}
+
+                    {createError && (
+                        <div
+                            className="departments-analytics-error"
+                            role="alert"
+                        >
+                            {createError}
+
+                            <button
+                                type="button"
+                                onClick={openCreateModal}
+                                disabled={createLoading}
+                            >
+                                Retry
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setCreateError(null)}
+                            >
+                                Dismiss
                             </button>
 
                         </div>

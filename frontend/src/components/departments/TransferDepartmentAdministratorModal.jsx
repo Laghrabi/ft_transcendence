@@ -279,10 +279,12 @@ function TransferDepartmentAdministratorModal({
                             </h4>
 
                             <p>
-                                The current Administrator will lose
-                                administrative authority over this
-                                department. Their CareFlow account
-                                will not be deleted.
+                                The current Administrator will lose administrative
+                                authority over this department. Doctors and Nurses
+                                will return to their registered clinical role.
+                                Superusers without a clinical profession will be
+                                removed from the department. Their CareFlow
+                                account will remain unchanged.
                             </p>
                         </div>
 
