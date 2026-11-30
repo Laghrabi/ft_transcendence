@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import DepartmentOverview from "./DepartmentOverview";
 import DepartmentStaffMembers from "./DepartmentStaffMembers";
+import DepartmentSettings from "./DepartmentSettings";
 
 import "../../styles/DepartmentDetailsModal.css";
 
@@ -9,6 +10,7 @@ function DepartmentDetailsModal({
     statistics,
     showStatistics = false,
     canManageStaff = false,
+    canChangeDepartmentStatus = false,
     membershipVersion,
     onMembershipChanged,
     initialTab = "overview",
@@ -163,11 +165,11 @@ function DepartmentDetailsModal({
                 )}
 
                 {activeTab === "settings" && (
-                    <section className="department-details-placeholder">
-                        <h3>Department Settings</h3>
-
-                        <p>Department settings will be available soon.</p>
-                    </section>
+                    <DepartmentSettings
+                        department={department}
+                        canManageStaff={canManageStaff}
+                        canChangeDepartmentStatus={canChangeDepartmentStatus}
+                    />
                 )}
 
             </div>

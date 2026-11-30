@@ -1016,6 +1016,7 @@ function Departments() {
                             detailsModal.department
                         )
                     }
+                    canChangeDepartmentStatus={isSuperuser}
                     membershipVersion={refreshVersion}
                     onMembershipChanged={handleMembershipChanged}
                     initialTab={detailsModal.initialTab}
