@@ -8,9 +8,12 @@ import {
     getDepartmentAnalytics,
 } from "../../api/analytics";
 import { getStaffMembers } from "../../api/users";
+import { getDepartmentDetails } from "../../api/departments";
 import StatCard from "../../components/common/StatCard";
 import CreateDepartmentModal from
     "../../components/departments/CreateDepartmentModal";
+import DepartmentDetailsModal from
+    "../../components/departments/DepartmentDetailsModal";
 
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
@@ -99,8 +102,17 @@ function Departments() {
     const [createLoading, setCreateLoading] = useState(false);
 
     const [createError, setCreateError] = useState(null);
+    const [successMessage, setSuccessMessage] = useState("");
 
     const createRequest = useRef(null);
+
+    const [detailsModal, setDetailsModal] = useState(null);
+
+    const [detailsLoadingId, setDetailsLoadingId] = useState(null);
+
+    const [detailsError, setDetailsError] = useState(null);
+
+    const detailsRequest = useRef(null);
 
     const [showNotifications, setShowNotifications] = useState(false);
 
@@ -268,6 +280,7 @@ function Departments() {
     useEffect(() => {
         return () => {
             createRequest.current = null;
+            detailsRequest.current = null;
         };
     }, []);
 
@@ -304,7 +317,12 @@ function Departments() {
     }
 
     async function openCreateModal() {
-        if (!canCreateDepartment || createRequest.current !== null) {
+        if (
+            !canCreateDepartment ||
+            createRequest.current !== null ||
+            detailsRequest.current !== null ||
+            detailsModal !== null
+        ) {
             return;
         }
 
@@ -314,6 +332,7 @@ function Departments() {
         setOpenMenuId(null);
         setCreateLoading(true);
         setCreateError(null);
+        setSuccessMessage("");
 
         try {
             const staffMembers = await getStaffMembers();
@@ -351,8 +370,77 @@ function Departments() {
         setIsCreateModalOpen(false);
         setEligibleLeads([]);
 
+        detailsRequest.current = null;
+        setDetailsModal(null);
+        setDetailsLoadingId(null);
+        setDetailsError(null);
+
         document
             .getElementById("departments-create-trigger")
+            ?.focus();
+    }
+
+    function handleCreateSuccess(message) {
+        setSuccessMessage(message);
+        refreshDepartments();
+    }
+
+    async function openDetailsModal(
+        departmentId,
+        initialTab = "overview"
+    ) {
+        if (
+            detailsRequest.current !== null ||
+            createRequest.current !== null ||
+            isCreateModalOpen
+        ) {
+            return;
+        }
+
+        const request = { departmentId };
+
+        detailsRequest.current = request;
+
+        setOpenMenuId(null);
+        setDetailsLoadingId(departmentId);
+        setDetailsError(null);
+        setSuccessMessage("");
+
+        try {
+            const department = await getDepartmentDetails(
+                departmentId
+            );
+
+            if (detailsRequest.current !== request) {
+                return;
+            }
+
+            setDetailsModal({
+                department,
+                initialTab,
+            });
+
+        } catch (err) {
+            if (detailsRequest.current === request) {
+                setDetailsError(
+                    err.message || "Failed to retrieve department details."
+                );
+            }
+        } finally {
+            if (detailsRequest.current === request) {
+                detailsRequest.current = null;
+                setDetailsLoadingId(null);
+            }
+        }
+    }
+
+    function closeDetailsModal() {
+        const departmentId = detailsModal?.department.id;
+
+        setDetailsModal(null);
+
+        document
+            .getElementById(`department-action-${departmentId}`)
             ?.focus();
     }
 
@@ -422,7 +510,7 @@ function Departments() {
                                 id="departments-create-trigger"
                                 className="departments-create-button"
                                 onClick={openCreateModal}
-                                disabled={createLoading}
+                                disabled={createLoading || detailsLoadingId !== null}
                             >
                                 <span className="material-symbols-outlined">
                                     {createLoading
@@ -513,6 +601,43 @@ function Departments() {
                                 onClick={refreshDepartments}
                             >
                                 Retry
+                            </button>
+
+                        </div>
+                    )}
+
+                    {successMessage && (
+                        <div className="departments-success-message" role="status">
+
+                            <span className="material-symbols-outlined">
+                                check_circle
+                            </span>
+
+                            <span>{successMessage}</span>
+
+                            <button
+                                type="button"
+                                aria-label="Dismiss success message"
+                                onClick={() => setSuccessMessage("")}
+                            >
+                                <span className="material-symbols-outlined">
+                                    close
+                                </span>
+                            </button>
+
+                        </div>
+                    )}
+
+                    {detailsError && (
+                        <div className="departments-analytics-error" role="alert">
+
+                            {detailsError}
+
+                            <button
+                                type="button"
+                                onClick={() => setDetailsError(null)}
+                            >
+                                Dismiss
                             </button>
 
                         </div>
@@ -694,12 +819,19 @@ function Departments() {
                                                         type="button"
                                                         id={`department-action-${department.id}`}
                                                         className="department-action-trigger"
-                                                        aria-label={`Actions for ${department.name}`}
+                                                        aria-label={
+                                                            detailsLoadingId === department.id
+                                                                ? `Loading details for ${department.name}`
+                                                                : `Actions for ${department.name}`
+                                                        }
                                                         aria-expanded={openMenuId === department.id}
+                                                        disabled={detailsLoadingId !== null || createLoading}
                                                         onClick={() => toggleMenu(department.id)}
                                                     >
                                                         <span className="material-symbols-outlined">
-                                                            more_vert
+                                                            {detailsLoadingId === department.id
+                                                                ? "hourglass_empty"
+                                                                : "more_vert"}
                                                         </span>
                                                     </button>
 
@@ -709,7 +841,7 @@ function Departments() {
                                                             <button
                                                                 type="button"
                                                                 className="department-action-option"
-                                                                disabled
+                                                                onClick={() => openDetailsModal(department.id)}
                                                             >
                                                                 <span className="material-symbols-outlined">
                                                                     visibility
@@ -801,6 +933,16 @@ function Departments() {
                 <CreateDepartmentModal
                     eligibleLeads={eligibleLeads}
                     onClose={closeCreateModal}
+                    onSuccess={handleCreateSuccess}
+                />
+            )}
+
+            {detailsModal !== null && (
+                <DepartmentDetailsModal
+                    key={detailsModal.department.id}
+                    department={detailsModal.department}
+                    initialTab={detailsModal.initialTab}
+                    onClose={closeDetailsModal}
                 />
             )}
 
