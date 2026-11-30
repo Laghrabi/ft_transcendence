@@ -267,20 +267,54 @@ class NotificationServiceTests(TestCase):
         self.assertFalse(Notification.objects.filter(message="Rolled back").exists())
 
     def test_supported_events_create_expected_messages_without_workflow(self):
+
         cases = (
-            ("task.assigned", {"task_id": 41}, "Task 41 was assigned to you."),
-            ("task.reassigned", {"task_id": 42}, "Task 42 was reassigned to you."),
-            ("case.completed", {"case_id": 7}, "Case 7 has been completed."),
+            ("task.created", {"task_id": 1},
+             "Task 1 has been created."),
+
+            ("task.assigned", {"task_id": 2},
+             "Task 2 was assigned to you."),
+
+            ("task.started", {"task_id": 3},
+             "Task 3 has been started."),
+
+            ("task.completed", {"task_id": 4},
+             "Task 4 has been completed."),
+
+            ("task.reassigned", {"task_id": 5},
+             "Task 5 was reassigned to you."),
+
+            ("blocker.reported", {"blocker_id": 6},
+             "Blocker 6 has been reported."),
+
+            ("blocker.assigned", {"blocker_id": 7},
+             "Blocker 7 was assigned to you."),
+
+            ("blocker.resolved", {"blocker_id": 8},
+             "Blocker 8 has been resolved."),
+
+            ("comment.created", {"case_id": 9},
+             "A new comment was added to case 9."),
+
+            ("case.completed", {"case_id": 10},
+             "Case 10 has been completed."),
         )
+
         for event_type, kwargs, expected in cases:
             with self.subTest(event_type=event_type):
                 notification = handle_event(
-                    event_type=event_type, recipient=self.alice, **kwargs
+                    event_type=event_type,
+                    recipient=self.alice,
+                    **kwargs
                 )
+
                 self.assertEqual(notification.message, expected)
-                self.assertEqual(notification.recipient_id, self.alice.pk)
+                self.assertEqual(
+                    notification.recipient_id, self.alice.pk
+                )
                 self.assertFalse(notification.is_read)
-        self.assertEqual(Notification.objects.count(), 3)
+
+        self.assertEqual(Notification.objects.count(), 10)
 
     def test_unknown_event_rejected_without_creating_notification(self):
         with self.assertRaises(ValueError):
