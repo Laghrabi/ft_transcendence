@@ -1,0 +1,379 @@
+import { useState, useEffect } from "react";
+
+import { getDepartmentMemberships } from "../../api/departments";
+
+import "../../styles/DepartmentStaffMembers.css";
+
+function getInitials(name) {
+    return name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((word) => word.charAt(0).toUpperCase())
+        .join("");
+}
+
+function DepartmentStaffMembers({
+    departmentId,
+    statistics,
+    showStatistics,
+    canManageStaff,
+}) {
+    const [members, setMembers] = useState([]);
+
+    const [loading, setLoading] = useState(true);
+
+    const [error, setError] = useState(null);
+
+    const [searchQuery, setSearchQuery] = useState("");
+
+    const [retryVersion, setRetryVersion] = useState(0);
+
+    useEffect(() => {
+        let ignore = false;
+
+        const controller = new AbortController();
+
+        async function loadMembers() {
+            try {
+                const data = await getDepartmentMemberships(
+                    departmentId,
+                    controller.signal
+                );
+
+                if (!ignore) {
+                    setMembers(data);
+                }
+
+            } catch (err) {
+                if (!ignore) {
+                    setError(err.message);
+                }
+
+            } finally {
+                if (!ignore) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadMembers();
+
+        return () => {
+            ignore = true;
+            controller.abort();
+        };
+
+    }, [departmentId, retryVersion]);
+
+    function retry() {
+        setLoading(true);
+        setError(null);
+
+        setRetryVersion((previous) => previous + 1);
+    }
+
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    const filteredMembers = members.filter((member) =>
+        member.user_name.toLowerCase().includes(normalizedQuery) ||
+        member.role_name.toLowerCase().includes(normalizedQuery) ||
+        (member.profession ?? "")
+            .toLowerCase()
+            .includes(normalizedQuery)
+    );
+
+    const columnCount = canManageStaff ? 4 : 3;
+
+    return (
+        <section className="department-members">
+
+            {/* Header and statistics card */}
+
+            <div className="department-members-header">
+
+                <div className="department-members-heading">
+
+                    <h3>Staff Members</h3>
+
+                    <p>
+                        Manage the staff assigned to this department.
+                    </p>
+
+                </div>
+
+                {showStatistics && (
+                    <div className="department-members-stat-card">
+
+                        <div className="department-members-stat-icon">
+                            <span className="material-symbols-outlined">
+                                groups
+                            </span>
+                        </div>
+
+                        <div className="department-members-stat-content">
+
+                            <span className="department-members-stat-label">
+                                Total Assigned Staff
+                            </span>
+
+                            <strong>
+                                {statistics?.assigned_staff ?? "—"}
+                            </strong>
+
+                            <span className="department-members-stat-description">
+                                Currently assigned to this department
+                            </span>
+
+                        </div>
+
+                    </div>
+                )}
+
+            </div>
+
+            {/* Search and Add Staff button */}
+
+            <div className="department-members-toolbar">
+
+                <div className="department-members-search">
+
+                    <span className="material-symbols-outlined">
+                        search
+                    </span>
+
+                    <input
+                        type="search"
+                        value={searchQuery}
+                        onChange={(event) =>
+                            setSearchQuery(event.target.value)
+                        }
+                        placeholder="Search staff members by name or role..."
+                        aria-label="Search department staff members"
+                    />
+
+                </div>
+
+                {canManageStaff && (
+                    <button
+                        type="button"
+                        className="department-members-add"
+                        disabled
+                    >
+                        <span className="material-symbols-outlined">
+                            person_add
+                        </span>
+
+                        Add Staff
+                    </button>
+                )}
+
+            </div>
+
+            {/* Staff members table */}
+
+            <div className="department-members-table-wrapper">
+
+                <table className="department-members-table">
+
+                    <thead>
+
+                        <tr>
+                            <th>Staff Member</th>
+                            <th>Role</th>
+                            <th>Activity</th>
+
+                            {canManageStaff && (
+                                <th>Action</th>
+                            )}
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {loading && (
+                            <tr>
+                                <td
+                                    colSpan={columnCount}
+                                    className="department-members-message"
+                                >
+                                    Loading staff members...
+                                </td>
+                            </tr>
+                        )}
+
+                        {!loading && error && (
+                            <tr>
+                                <td
+                                    colSpan={columnCount}
+                                    className="department-members-error"
+                                >
+                                    {error}
+
+                                    <button
+                                        type="button"
+                                        onClick={retry}
+                                    >
+                                        Retry
+                                    </button>
+                                </td>
+                            </tr>
+                        )}
+
+                        {!loading &&
+                            !error &&
+                            filteredMembers.length === 0 && (
+
+                            <tr>
+                                <td
+                                    colSpan={columnCount}
+                                    className="department-members-message"
+                                >
+                                    {members.length === 0
+                                        ? "No staff members assigned."
+                                        : "No matching staff members."}
+                                </td>
+                            </tr>
+                        )}
+
+                        {!loading &&
+                            !error &&
+                            filteredMembers.map((member) => (
+
+                            <tr key={member.id}>
+
+                                {/* Staff identity */}
+
+                                <td>
+
+                                    <div className="department-member-identity">
+
+                                        <div className="department-member-avatar">
+
+                                            {member.user_avatar ? (
+                                                <img
+                                                    src={member.user_avatar}
+                                                    alt=""
+                                                />
+                                            ) : (
+                                                getInitials(member.user_name)
+                                            )}
+
+                                        </div>
+
+                                        <div className="department-member-info">
+
+                                            <span className="department-member-name">
+                                                {member.user_name}
+                                            </span>
+
+                                            {member.profession && (
+                                                <span className="department-member-profession">
+                                                    {member.profession}
+                                                </span>
+                                            )}
+
+                                        </div>
+
+                                    </div>
+
+                                </td>
+
+                                {/* Department role */}
+
+                                <td>
+
+                                    <span className="department-member-role">
+                                        {member.role_name}
+                                    </span>
+
+                                </td>
+
+                                {/* Account activity */}
+
+                                <td>
+
+                                    <span
+                                        className={
+                                            member.is_active
+                                                ? "department-overview-status active"
+                                                : "department-overview-status inactive"
+                                        }
+                                    >
+
+                                        <span className="department-overview-status-dot" />
+
+                                        {member.is_active
+                                            ? "Active"
+                                            : "Inactive"}
+
+                                    </span>
+
+                                </td>
+
+                                {/* Remove action */}
+
+                                {canManageStaff && (
+                                    <td>
+
+                                        <button
+                                            type="button"
+                                            className="department-member-remove"
+                                            title={
+                                                member.role_name === "Administrator"
+                                                    ? "Transfer administration before removing the department leader."
+                                                    : "Remove staff member"
+                                            }
+                                            disabled
+                                        >
+                                            <span className="material-symbols-outlined">
+                                                delete
+                                            </span>
+
+                                            Remove
+                                        </button>
+
+                                    </td>
+                                )}
+
+                            </tr>
+
+                        ))}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {/* Information box */}
+
+            {canManageStaff && (
+                <div className="department-members-information">
+
+                    <span className="material-symbols-outlined department-members-information-icon">
+                        info
+                    </span>
+
+                    <div>
+
+                        <h4>Removing a staff member</h4>
+
+                        <p>
+                            Removing a staff member from this department
+                            will only remove them from this department.
+                            They will still exist in CareFlow and can be
+                            assigned to other departments.
+                        </p>
+
+                    </div>
+
+                </div>
+            )}
+
+        </section>
+    );
+}
+
+export default DepartmentStaffMembers;

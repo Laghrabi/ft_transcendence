@@ -7,6 +7,7 @@
     padding: 0;
 
     width: min(900px, calc(100% - 32px));
+    height: 850px;
     max-height: 90vh;
 
     background-color: #ffffff;
@@ -15,7 +16,7 @@
     border: none;
     border-radius: 20px;
 
-    overflow-y: auto;
+    overflow: hidden;
     box-shadow: 0 16px 48px rgba(46, 50, 48, 0.18);
 }
 
@@ -672,4 +673,26 @@
     .department-edit-footer {
         padding: 16px 18px;
     }
+}
+
+.department-details-modal:not(.department-edit-modal)[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.department-details-header,
+.department-details-tabs {
+    flex-shrink: 0;
+}
+
+.department-details-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+.department-details-modal.department-edit-modal {
+    height: auto;
+    overflow-y: auto;
 }

@@ -998,6 +998,12 @@ function Departments() {
                             detailsModal.department
                         )
                     }
+                    canManageStaff={
+                        canManageDepartment(
+                            currentUser,
+                            detailsModal.department
+                        )
+                    }
                     initialTab={detailsModal.initialTab}
                     onClose={closeDetailsModal}
                 />

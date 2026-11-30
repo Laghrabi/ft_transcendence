@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import DepartmentOverview from "./DepartmentOverview";
+import DepartmentStaffMembers from "./DepartmentStaffMembers";
 
 import "../../styles/DepartmentDetailsModal.css";
 
@@ -7,6 +8,7 @@ function DepartmentDetailsModal({
     department,
     statistics,
     showStatistics = false,
+    canManageStaff = false,
     initialTab = "overview",
     onClose,
 }) {
@@ -148,11 +150,12 @@ function DepartmentDetailsModal({
                 )}
 
                 {activeTab === "staff" && (
-                    <section className="department-details-placeholder">
-                        <h3>Staff Members</h3>
-
-                        <p>Staff management will be available soon.</p>
-                    </section>
+                    <DepartmentStaffMembers
+                        departmentId={department.id}
+                        statistics={statistics}
+                        showStatistics={showStatistics}
+                        canManageStaff={canManageStaff}
+                    />
                 )}
 
                 {activeTab === "settings" && (
