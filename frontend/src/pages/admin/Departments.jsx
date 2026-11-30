@@ -944,7 +944,13 @@ function Departments() {
                                                                             ? "department-action-option department-action-danger"
                                                                             : "department-action-option department-action-success"
                                                                     }
-                                                                    disabled
+                                                                    onClick={() =>
+                                                                        openDetailsModal(
+                                                                            department.id,
+                                                                            "settings",
+                                                                            "view"
+                                                                        )
+                                                                    }
                                                                 >
                                                                     <span className="material-symbols-outlined">
                                                                         {department.is_active
@@ -1017,6 +1023,7 @@ function Departments() {
                         )
                     }
                     canChangeDepartmentStatus={isSuperuser}
+                    onSettingsSaved={handleEditSuccess}
                     membershipVersion={refreshVersion}
                     onMembershipChanged={handleMembershipChanged}
                     initialTab={detailsModal.initialTab}

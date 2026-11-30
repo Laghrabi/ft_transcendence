@@ -304,3 +304,27 @@
     }
 }
 
+/* Settings error */
+
+.department-settings-error {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 14px 18px;
+
+    background-color: #fce8e6;
+    color: #b83230;
+
+    border: 1px solid #efc3bf;
+    border-radius: 12px;
+
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.department-settings-error .material-symbols-outlined {
+    font-size: 22px;
+    flex-shrink: 0;
+}
+

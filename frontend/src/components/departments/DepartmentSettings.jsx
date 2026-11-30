@@ -1,4 +1,10 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+
+import {
+    activateDepartment,
+    deactivateDepartment,
+    updateDepartmentTaskAcceptance,
+} from "../../api/auth";
 
 import "../../styles/DepartmentSettings.css";
 
@@ -6,6 +12,7 @@ function DepartmentSettings({
     department,
     canManageStaff,
     canChangeDepartmentStatus,
+    onSuccess,
 }) {
     const [isActive, setIsActive] = useState(
         department.is_active
@@ -15,18 +22,109 @@ function DepartmentSettings({
         department.accepts_new_tasks
     );
 
+    const [saving, setSaving] = useState(false);
+
+    const [error, setError] = useState(null);
+
+    const savingRef = useRef(false);
+
+    const statusChanged =
+        isActive !== department.is_active;
+
+    const taskAcceptanceChanged =
+        acceptsNewTasks !== department.accepts_new_tasks;
+
+    const canChangeStatus =
+        canChangeDepartmentStatus &&
+        !taskAcceptanceChanged &&
+        !saving;
+
     const canChangeTaskAcceptance =
         canManageStaff &&
         department.is_active &&
-        isActive;
+        isActive &&
+        !statusChanged &&
+        !saving;
 
     const hasChanges =
-        isActive !== department.is_active ||
-        acceptsNewTasks !== department.accepts_new_tasks;
+        statusChanged || taskAcceptanceChanged;
 
     function handleCancel() {
+        if (savingRef.current) {
+            return;
+        }
+    
         setIsActive(department.is_active);
         setAcceptsNewTasks(department.accepts_new_tasks);
+        setError(null);
+    }
+    
+    async function handleSave() {
+        if (savingRef.current || !hasChanges) {
+            return;
+        }
+    
+        if (statusChanged && taskAcceptanceChanged) {
+            return;
+        }
+    
+        if (statusChanged && !canChangeStatus) {
+            return;
+        }
+    
+        if (
+            taskAcceptanceChanged &&
+            !canChangeTaskAcceptance
+        ) {
+            return;
+        }
+    
+        savingRef.current = true;
+    
+        setSaving(true);
+        setError(null);
+    
+        let message = "";
+    
+        try {
+            if (statusChanged) {
+                if (isActive) {
+                    await activateDepartment(department.id);
+    
+                    message =
+                        "Department activated successfully.";
+    
+                } else {
+                    await deactivateDepartment(department.id);
+    
+                    message =
+                        "Department deactivated successfully.";
+                }
+    
+            } else if (taskAcceptanceChanged) {
+                await updateDepartmentTaskAcceptance(
+                    department.id,
+                    acceptsNewTasks
+                );
+    
+                message = acceptsNewTasks
+                    ? "New task assignments resumed successfully."
+                    : "New task assignments paused successfully.";
+            }
+    
+        } catch (err) {
+            setError(
+                err.message || "Failed to save department settings."
+            );
+    
+            return;
+    
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
+        }
+    
+        onSuccess(message);
     }
 
     return (
@@ -60,7 +158,7 @@ function DepartmentSettings({
                                 name="department-status"
                                 checked={isActive}
                                 onChange={() => setIsActive(true)}
-                                disabled={!canChangeDepartmentStatus}
+                                disabled={!canChangeStatus}
                             />
 
                             <div className="department-settings-option-content">
@@ -91,7 +189,7 @@ function DepartmentSettings({
                                 name="department-status"
                                 checked={!isActive}
                                 onChange={() => setIsActive(false)}
-                                disabled={!canChangeDepartmentStatus}
+                                disabled={!canChangeStatus}
                             />
 
                             <div className="department-settings-option-content">
@@ -182,6 +280,19 @@ function DepartmentSettings({
 
             </div>
 
+            {error && (
+                <div
+                    className="department-settings-error"
+                    role="alert"
+                >
+                    <span className="material-symbols-outlined">
+                        error
+                    </span>
+
+                    <span>{error}</span>
+                </div>
+            )}
+
             {/* Footer */}
 
             <div className="department-settings-footer">
@@ -190,7 +301,7 @@ function DepartmentSettings({
                     type="button"
                     className="department-settings-cancel"
                     onClick={handleCancel}
-                    disabled={!hasChanges}
+                    disabled={!hasChanges || saving}
                 >
                     Cancel
                 </button>
@@ -198,9 +309,10 @@ function DepartmentSettings({
                 <button
                     type="button"
                     className="department-settings-save"
-                    disabled
+                    onClick={handleSave}
+                    disabled={!hasChanges || saving}
                 >
-                    Save Settings
+                    {saving ? "Saving..." : "Save Settings"}
                 </button>
 
             </div>

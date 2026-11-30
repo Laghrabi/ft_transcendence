@@ -163,3 +163,30 @@ export async function removeDepartmentMember(membershipId) {
 
   return readResponse(response);
 }
+
+export function activateDepartment(departmentId) {
+  return postAuth(
+      `/api/auth/departments/${departmentId}/activate/`,
+      {}
+  );
+}
+
+export function deactivateDepartment(departmentId) {
+  return postAuth(
+      `/api/auth/departments/${departmentId}/deactivate/`,
+      {}
+  );
+}
+
+export function updateDepartmentTaskAcceptance(
+  departmentId,
+  acceptsNewTasks
+) {
+  return writeAuth(
+      `/api/auth/departments/${departmentId}/task-acceptance/`,
+      {
+          accepts_new_tasks: acceptsNewTasks,
+      },
+      "PATCH"
+  );
+}
