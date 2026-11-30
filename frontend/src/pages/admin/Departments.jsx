@@ -16,6 +16,8 @@ import DepartmentDetailsModal from
     "../../components/departments/DepartmentDetailsModal";
 import EditDepartmentModal from
     "../../components/departments/EditDepartmentModal";
+import TransferDepartmentAdministratorModal from
+    "../../components/departments/TransferDepartmentAdministratorModal";
 
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
@@ -414,6 +416,13 @@ function Departments() {
             return;
         }
 
+        if (
+            mode === "transfer" &&
+            !hasAdministratorAccess(currentUser)
+        ) {
+            return;
+        }
+
         const request = { departmentId };
 
         detailsRequest.current = request;
@@ -438,6 +447,15 @@ function Departments() {
             ) {
                 throw new Error(
                     "You cannot edit this department."
+                );
+            }
+
+            if (
+                mode === "transfer" &&
+                !canManageDepartment(currentUser, department)
+            ) {
+                throw new Error(
+                    "You cannot transfer administration of this department."
                 );
             }
 
@@ -936,6 +954,26 @@ function Departments() {
                                                                 </button>
                                                             )}
 
+                                                            {canManageDepartment(currentUser, department) && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="department-action-option"
+                                                                    onClick={() =>
+                                                                        openDetailsModal(
+                                                                            department.id,
+                                                                            "overview",
+                                                                            "transfer"
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <span className="material-symbols-outlined">
+                                                                        manage_accounts
+                                                                    </span>
+
+                                                                    Transfer Administration
+                                                                </button>
+                                                            )}
+
                                                             {isSuperuser && (
                                                                 <button
                                                                     type="button"
@@ -1039,6 +1077,21 @@ function Departments() {
                 ) && (
 
                 <EditDepartmentModal
+                    key={detailsModal.department.id}
+                    department={detailsModal.department}
+                    onClose={closeDetailsModal}
+                    onSuccess={handleEditSuccess}
+                />
+            )}
+
+            {detailsModal !== null &&
+                detailsModal.mode === "transfer" &&
+                canManageDepartment(
+                    currentUser,
+                    detailsModal.department
+                ) && (
+
+                <TransferDepartmentAdministratorModal
                     key={detailsModal.department.id}
                     department={detailsModal.department}
                     onClose={closeDetailsModal}

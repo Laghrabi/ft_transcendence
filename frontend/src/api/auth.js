@@ -190,3 +190,15 @@ export function updateDepartmentTaskAcceptance(
       "PATCH"
   );
 }
+
+export function transferDepartmentAdministrator(
+  departmentId,
+  newAdministratorId
+) {
+  return postAuth(
+      `/api/auth/departments/${departmentId}/transfer-administrator/`,
+      {
+          new_administrator: newAdministratorId,
+      }
+  );
+}
