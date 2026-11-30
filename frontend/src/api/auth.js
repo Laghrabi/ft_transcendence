@@ -73,6 +73,10 @@ async function writeAuth(endpoint, body, method) {
   return readResponse(response);
 }
 
+function postAuth(endpoint, body) {
+  return writeAuth(endpoint, body, "POST");
+}
+
 export function registerUser(name, email, password, roleId, departmentId) {
   return postAuth("/api/auth/register/", {
     name,
