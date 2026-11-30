@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models.functions import Lower
 
 class Department(models.Model):
     name = models.CharField(
@@ -29,6 +30,13 @@ class Department(models.Model):
 
     class Meta:
         db_table = "accounts_department"
+
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                name="unique_department_name_ci",
+            ),
+        ]
 
     def __str__(self):
         return self.name
