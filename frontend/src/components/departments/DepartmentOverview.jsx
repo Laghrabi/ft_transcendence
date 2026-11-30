@@ -1,6 +1,13 @@
 function formatDate(value) {
     if (!value) {
-        return "Not available";
+        return date.toLocaleString("en-US", {
+            month: "short",
+            day: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+        });
     }
 
     const date = new Date(value);
@@ -28,110 +35,115 @@ function DepartmentOverview({
 
             <section className="department-overview-section">
 
-                <h3>Department Information</h3>
-
                 <div className="department-overview-grid">
 
-                    <div className="department-overview-field">
-                        <span className="department-overview-label">
-                            Department Name
-                        </span>
+                    {/* Left column */}
+                    <div className="department-overview-column">
 
-                        <span className="department-overview-value">
-                            {department.name}
-                        </span>
-                    </div>
-
-                    <div className="department-overview-field">
-                        <span className="department-overview-label">
-                            Department ID
-                        </span>
-
-                        <span className="department-overview-value">
-                            #{department.id}
-                        </span>
-                    </div>
-
-                    <div className="department-overview-field">
-                        <span className="department-overview-label">
-                            Department Lead
-                        </span>
-
-                        <div className="department-overview-lead">
-
-                            <div className="department-overview-avatar">
-
-                                {department.administrator?.avatar ? (
-                                    <img
-                                        src={department.administrator.avatar}
-                                        alt=""
-                                    />
-                                ) : (
-                                    <span className="material-symbols-outlined">
-                                        person
-                                    </span>
-                                )}
-
-                            </div>
-
-                            <span className="department-overview-value">
-                                {department.administrator?.name ||
-                                    "Not assigned"}
+                        <div className="department-overview-field">
+                            <span className="department-overview-label">
+                                Department Name
                             </span>
 
+                            <span className="department-overview-value">
+                                {department.name}
+                            </span>
                         </div>
+
+                        <div className="department-overview-field">
+                            <span className="department-overview-label">
+                                Department Leader
+                            </span>
+
+                            <div className="department-overview-lead">
+
+                                <div className="department-overview-avatar">
+                                    {department.administrator?.avatar ? (
+                                        <img
+                                            src={department.administrator.avatar}
+                                            alt=""
+                                        />
+                                    ) : (
+                                        <span className="material-symbols-outlined">
+                                            person
+                                        </span>
+                                    )}
+                                </div>
+
+                                <span className="department-overview-value">
+                                    {department.administrator?.name ||
+                                        "Not assigned"}
+                                </span>
+
+                            </div>
+                        </div>
+
+                        <div className="department-overview-field">
+                            <span className="department-overview-label">
+                                Department ID
+                            </span>
+
+                            <span className="department-overview-value">
+                                #{department.id}
+                            </span>
+                        </div>
+
                     </div>
 
-                    <div className="department-overview-field">
-                        <span className="department-overview-label">
-                            Status
-                        </span>
+                    {/* Right column */}
+                    <div className="department-overview-column">
 
-                        <span
-                            className={
-                                department.is_active
-                                    ? "department-overview-status active"
-                                    : "department-overview-status inactive"
-                            }
-                        >
-                            <span className="department-overview-status-dot" />
+                        <div className="department-overview-field">
+                            <span className="department-overview-label">
+                                Status
+                            </span>
 
-                            {department.is_active
-                                ? "Active"
-                                : "Inactive"}
-                        </span>
+                            <span
+                                className={
+                                    department.is_active
+                                        ? "department-overview-status active"
+                                        : "department-overview-status inactive"
+                                }
+                            >
+                                <span className="department-overview-status-dot" />
+
+                                {department.is_active ? "Active" : "Inactive"}
+                            </span>
+                        </div>
+
+                        <div className="department-overview-field">
+                            <span className="department-overview-label">
+                                Created At
+                            </span>
+
+                            <span className="department-overview-value">
+                                {formatDate(department.created_at)}
+                            </span>
+                        </div>
+
+                        <div className="department-overview-field">
+                            <span className="department-overview-label">
+                                Last Updated At
+                            </span>
+
+                            <span className="department-overview-value">
+                                {formatDate(department.updated_at)}
+                            </span>
+                        </div>
+
                     </div>
 
-                    <div className="department-overview-field full-width">
-                        <span className="department-overview-label">
-                            Description
-                        </span>
+                </div>
 
-                        <p className="department-overview-description">
-                            {department.description ||
-                                "No description provided."}
-                        </p>
-                    </div>
+                {/* Description box */}
+                <div className="department-overview-description">
 
-                    <div className="department-overview-field">
-                        <span className="department-overview-label">
-                            Created At
-                        </span>
+                    <h3>Description</h3>
 
-                        <span className="department-overview-value">
-                            {formatDate(department.created_at)}
-                        </span>
-                    </div>
-
-                    <div className="department-overview-field">
-                        <span className="department-overview-label">
-                            Last Updated
-                        </span>
-
-                        <span className="department-overview-value">
-                            {formatDate(department.updated_at)}
-                        </span>
-                    </div>
+                    <p>
+                        {department.description ||
+                            "No description provided."}
+                    </p>
 
                 </div>
 

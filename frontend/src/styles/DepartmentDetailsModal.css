@@ -242,16 +242,31 @@
     gap: 24px;
 }
 
-.department-overview-field {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
+.department-overview-column {
+    display: grid;
+    grid-template-rows: repeat(3, minmax(64px, auto));
     min-width: 0;
 }
 
-.department-overview-field.full-width {
-    grid-column: 1 / -1;
+.department-overview-column + .department-overview-column {
+    border-left: 1px solid var(--cf-border);
+    padding-left: 24px;
+}
+
+.department-overview-field {
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px 4px;
+    min-width: 0;
+
+    border-bottom: 1px solid var(--cf-border);
+}
+
+.department-overview-field:first-child {
+    border-top: 1px solid var(--cf-border);
 }
 
 .department-overview-label {
@@ -265,6 +280,10 @@
     font-size: 15px;
     font-weight: 600;
     overflow-wrap: anywhere;
+}
+
+.department-overview-field > .department-overview-status {
+    justify-self: start;
 }
 
 /* Department lead */
@@ -281,8 +300,8 @@
     align-items: center;
     justify-content: center;
 
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
 
     background-color: #e1ecdf;
@@ -337,17 +356,28 @@
 
 .department-overview-description {
     width: 100%;
-    margin: 0;
-    padding: 16px;
+    padding: 20px;
 
-    background-color: var(--cf-background, #faf6f0);
+    background-color: var(--cf-surface, #f5f1ea);
+
+    border: none;
+    border-radius: 14px;
+}
+
+.department-overview-description h3 {
+    margin: 0 0 10px;
+
     color: var(--cf-text);
+    font-size: 20px;
+    font-weight: 700;
+}
 
-    border: 1px solid var(--cf-border);
-    border-radius: 10px;
+.department-overview-description p {
+    margin: 0;
 
+    color: var(--cf-text);
     font-size: 14px;
-    line-height: 1.6;
+    line-height: 1.7;
 
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -410,5 +440,23 @@
 @media (max-width: 400px) {
     .department-overview-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .department-overview-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .department-overview-column + .department-overview-column {
+        border-left: none;
+        padding-left: 0;
+    }
+
+    .department-overview-column +
+    .department-overview-column
+    .department-overview-field:first-child {
+        border-top: none;
     }
 }
