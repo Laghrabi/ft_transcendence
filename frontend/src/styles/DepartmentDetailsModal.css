@@ -696,3 +696,10 @@
     height: auto;
     overflow-y: auto;
 }
+
+.department-details-modal.department-edit-modal[open] {
+    height: fit-content;
+    min-height: 0;
+    max-height: 90vh;
+    overflow-y: auto;
+}
