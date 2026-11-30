@@ -61,3 +61,15 @@ export async function getDashboardStats({ signal } = {}) {
     ),
   };
 }
+
+export async function getAnalyticsSummary() {
+    const response = await fetch("/api/analytics/summary/", {
+        credentials: "include"
+    });
+
+    if (!response.ok) {
+        throw new Error("Unable to load analytics");
+    }
+
+    return response.json();
+}
