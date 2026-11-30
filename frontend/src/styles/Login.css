@@ -282,7 +282,8 @@ a:hover {
 .right-footer div {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 6px 13px;
+  flex-wrap: wrap;
   white-space: nowrap;
 }
 
