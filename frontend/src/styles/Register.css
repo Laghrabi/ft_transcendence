@@ -325,6 +325,14 @@
           font-weight: 700;
 }
 
+.register-legal-links {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 6px 12px;
+          margin-top: 12px;
+}
+
 .register-right-footer small {
           color: #a29c92;
 }
