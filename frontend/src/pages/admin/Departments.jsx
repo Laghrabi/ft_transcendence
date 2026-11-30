@@ -941,6 +941,15 @@ function Departments() {
                 <DepartmentDetailsModal
                     key={detailsModal.department.id}
                     department={detailsModal.department}
+                    statistics={
+                        departmentStats[detailsModal.department.id]
+                    }
+                    showStatistics={
+                        canViewDepartmentStats(
+                            currentUser,
+                            detailsModal.department
+                        )
+                    }
                     initialTab={detailsModal.initialTab}
                     onClose={closeDetailsModal}
                 />

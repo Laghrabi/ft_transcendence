@@ -1,9 +1,12 @@
 import { useState, useEffect, useRef } from "react";
+import DepartmentOverview from "./DepartmentOverview";
 
 import "../../styles/DepartmentDetailsModal.css";
 
 function DepartmentDetailsModal({
     department,
+    statistics,
+    showStatistics = false,
     initialTab = "overview",
     onClose,
 }) {
@@ -137,16 +140,11 @@ function DepartmentDetailsModal({
             <div className="department-details-body">
 
                 {activeTab === "overview" && (
-                    <section className="department-details-placeholder">
-                        <h3>Department Overview</h3>
-
-                        <p>{department.name}</p>
-
-                        <p>
-                            {department.description ||
-                                "No description provided."}
-                        </p>
-                    </section>
+                    <DepartmentOverview
+                        department={department}
+                        statistics={statistics}
+                        showStatistics={showStatistics}
+                    />
                 )}
 
                 {activeTab === "staff" && (
