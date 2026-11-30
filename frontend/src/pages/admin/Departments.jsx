@@ -478,6 +478,12 @@ function Departments() {
         refreshDepartments();
     }
 
+    function handleMembershipChanged(message) {
+        setSuccessMessage(message);
+    
+        setRefreshVersion((previous) => previous + 1);
+    }
+
     function refreshDepartments() {
         setLoading(true);
         setError(null);
@@ -1010,6 +1016,8 @@ function Departments() {
                             detailsModal.department
                         )
                     }
+                    membershipVersion={refreshVersion}
+                    onMembershipChanged={handleMembershipChanged}
                     initialTab={detailsModal.initialTab}
                     onClose={closeDetailsModal}
                 />

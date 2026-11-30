@@ -135,3 +135,10 @@ export function updateDepartment(
         "PATCH"
     );
 }
+
+export function addDepartmentMember(departmentId, userId) {
+  return postAuth("/api/auth/memberships/", {
+      user: userId,
+      department: departmentId,
+  });
+}

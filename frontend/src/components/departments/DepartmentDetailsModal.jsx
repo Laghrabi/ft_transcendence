@@ -9,6 +9,8 @@ function DepartmentDetailsModal({
     statistics,
     showStatistics = false,
     canManageStaff = false,
+    membershipVersion,
+    onMembershipChanged,
     initialTab = "overview",
     onClose,
 }) {
@@ -155,6 +157,8 @@ function DepartmentDetailsModal({
                         statistics={statistics}
                         showStatistics={showStatistics}
                         canManageStaff={canManageStaff}
+                        membershipVersion={membershipVersion}
+                        onMembershipChanged={onMembershipChanged}
                     />
                 )}
 

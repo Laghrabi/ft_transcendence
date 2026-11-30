@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 
 import { getDepartmentMemberships } from "../../api/departments";
 
+import AddDepartmentStaff from "./AddDepartmentStaff";
+
 import "../../styles/DepartmentStaffMembers.css";
 
 function getInitials(name) {
@@ -18,16 +20,16 @@ function DepartmentStaffMembers({
     statistics,
     showStatistics,
     canManageStaff,
+    membershipVersion,
+    onMembershipChanged,
 }) {
     const [members, setMembers] = useState([]);
-
     const [loading, setLoading] = useState(true);
-
     const [error, setError] = useState(null);
-
     const [searchQuery, setSearchQuery] = useState("");
-
     const [retryVersion, setRetryVersion] = useState(0);
+    const [showAddStaff, setShowAddStaff] = useState(false);
+    const [successMessage, setSuccessMessage] = useState("");
 
     useEffect(() => {
         let ignore = false;
@@ -35,6 +37,9 @@ function DepartmentStaffMembers({
         const controller = new AbortController();
 
         async function loadMembers() {
+            setLoading(true);
+            setError(null);
+
             try {
                 const data = await getDepartmentMemberships(
                     departmentId,
@@ -64,13 +69,22 @@ function DepartmentStaffMembers({
             controller.abort();
         };
 
-    }, [departmentId, retryVersion]);
+    }, [departmentId, retryVersion, membershipVersion]);
 
     function retry() {
         setLoading(true);
         setError(null);
 
         setRetryVersion((previous) => previous + 1);
+    }
+
+    function handleStaffAssigned(message) {
+        setShowAddStaff(false);
+        setSearchQuery("");
+        setSuccessMessage(message);
+        setLoading(true);
+    
+        onMembershipChanged(message);
     }
 
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -158,7 +172,15 @@ function DepartmentStaffMembers({
                     <button
                         type="button"
                         className="department-members-add"
-                        disabled
+                        onClick={() => {
+                            setSuccessMessage("");
+                            setShowAddStaff(true);
+                        }}
+                        disabled={
+                            loading ||
+                            error !== null ||
+                            showAddStaff
+                        }
                     >
                         <span className="material-symbols-outlined">
                             person_add
@@ -169,6 +191,38 @@ function DepartmentStaffMembers({
                 )}
 
             </div>
+
+            {canManageStaff && showAddStaff && (
+                <AddDepartmentStaff
+                    departmentId={departmentId}
+                    members={members}
+                    onCancel={() => setShowAddStaff(false)}
+                    onAssigned={handleStaffAssigned}
+                />
+            )}
+
+            {successMessage && (
+                <div
+                    className="departments-success-message"
+                    role="status"
+                >
+                    <span className="material-symbols-outlined">
+                        check_circle
+                    </span>
+
+                    <span>{successMessage}</span>
+
+                    <button
+                        type="button"
+                        aria-label="Dismiss success message"
+                        onClick={() => setSuccessMessage("")}
+                    >
+                        <span className="material-symbols-outlined">
+                            close
+                        </span>
+                    </button>
+                </div>
+            )}
 
             {/* Staff members table */}
 

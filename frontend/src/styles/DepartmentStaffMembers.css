@@ -405,3 +405,47 @@
         padding: 12px;
     }
 }
+
+/* Add Staff panel */
+
+.department-add-staff-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    padding: 20px;
+
+    background-color: #faf6f0;
+
+    border: 1px solid var(--cf-border, #e5e0d8);
+    border-radius: 14px;
+}
+
+.department-add-staff-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.department-add-staff-header h4 {
+    margin: 0;
+
+    color: var(--cf-text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.department-add-staff-panel > p {
+    margin: 0;
+
+    color: var(--cf-muted);
+    font-size: 13px;
+}
+
+.department-add-staff-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
