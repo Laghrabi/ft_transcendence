@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import { getDepartmentMemberships } from "../../api/departments";
+import { removeDepartmentMember } from "../../api/auth";
 
 import AddDepartmentStaff from "./AddDepartmentStaff";
 
@@ -30,6 +31,10 @@ function DepartmentStaffMembers({
     const [retryVersion, setRetryVersion] = useState(0);
     const [showAddStaff, setShowAddStaff] = useState(false);
     const [successMessage, setSuccessMessage] = useState("");
+    const [memberToRemove, setMemberToRemove] = useState(null);
+    const [removing, setRemoving] = useState(false);
+    const [removeError, setRemoveError] = useState(null);
+    const removingRef = useRef(false);
 
     useEffect(() => {
         let ignore = false;
@@ -81,6 +86,74 @@ function DepartmentStaffMembers({
     function handleStaffAssigned(message) {
         setShowAddStaff(false);
         setSearchQuery("");
+        setSuccessMessage(message);
+        setLoading(true);
+    
+        onMembershipChanged(message);
+    }
+
+    function openRemoveConfirmation(member) {
+        if (
+            !canManageStaff ||
+            loading ||
+            error ||
+            showAddStaff ||
+            removingRef.current ||
+            member.role_name === "Administrator"
+        ) {
+            return;
+        }
+    
+        setSuccessMessage("");
+        setRemoveError(null);
+        setMemberToRemove(member);
+    }
+
+    function cancelRemove() {
+        if (removingRef.current) {
+            return;
+        }
+    
+        setMemberToRemove(null);
+        setRemoveError(null);
+    }
+
+    async function handleRemove() {
+        if (
+            !canManageStaff ||
+            !memberToRemove ||
+            removingRef.current ||
+            memberToRemove.role_name === "Administrator"
+        ) {
+            return;
+        }
+    
+        const member = memberToRemove;
+    
+        removingRef.current = true;
+    
+        setRemoving(true);
+        setRemoveError(null);
+    
+        try {
+            await removeDepartmentMember(member.id);
+    
+        } catch (err) {
+            setRemoveError(
+                err.message || "Failed to remove staff member."
+            );
+    
+            return;
+    
+        } finally {
+            removingRef.current = false;
+            setRemoving(false);
+        }
+    
+        const message =
+            `${member.user_name} removed from this department successfully.`;
+    
+        setMemberToRemove(null);
         setSuccessMessage(message);
         setLoading(true);
     
@@ -179,7 +252,9 @@ function DepartmentStaffMembers({
                         disabled={
                             loading ||
                             error !== null ||
-                            showAddStaff
+                            showAddStaff ||
+                            removing ||
+                            memberToRemove !== null
                         }
                     >
                         <span className="material-symbols-outlined">
@@ -222,6 +297,78 @@ function DepartmentStaffMembers({
                         </span>
                     </button>
                 </div>
+            )}
+
+            {canManageStaff && memberToRemove !== null && (
+                <section
+                    className="department-remove-confirmation"
+                    aria-labelledby="department-remove-title"
+                >
+
+                    <div className="department-remove-heading">
+
+                        <div className="department-remove-icon">
+                            <span className="material-symbols-outlined">
+                                person_remove
+                            </span>
+                        </div>
+
+                        <div>
+                            <h4 id="department-remove-title">
+                                Remove Staff Member
+                            </h4>
+
+                            <p>
+                                Are you sure you want to remove{" "}
+                                <strong>{memberToRemove.user_name}</strong>
+                                {" "}from this department?
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <p className="department-remove-description">
+                        This will remove their membership from this
+                        department without deleting their CareFlow account.
+                    </p>
+
+                    {removeError && (
+                        <div
+                            className="department-edit-error"
+                            role="alert"
+                        >
+                            {removeError}
+                        </div>
+                    )}
+
+                    <div className="department-remove-actions">
+
+                        <button
+                            type="button"
+                            className="department-edit-cancel"
+                            onClick={cancelRemove}
+                            disabled={removing}
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            type="button"
+                            className="department-remove-submit"
+                            onClick={handleRemove}
+                            disabled={removing}
+                        >
+                            <span className="material-symbols-outlined">
+                                {removing ? "hourglass_empty" : "delete"}
+                            </span>
+
+                            {removing ? "Removing..." : "Remove Staff"}
+
+                        </button>
+
+                    </div>
+
+                </section>
             )}
 
             {/* Staff members table */}
@@ -379,7 +526,15 @@ function DepartmentStaffMembers({
                                                     ? "Transfer administration before removing the department leader."
                                                     : "Remove staff member"
                                             }
-                                            disabled
+                                            onClick={() => openRemoveConfirmation(member)}
+                                            disabled={
+                                                member.role_name === "Administrator" ||
+                                                loading ||
+                                                error !== null ||
+                                                showAddStaff ||
+                                                removing ||
+                                                memberToRemove !== null
+                                            }
                                         >
                                             <span className="material-symbols-outlined">
                                                 delete

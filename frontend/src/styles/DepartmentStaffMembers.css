@@ -449,3 +449,96 @@
     gap: 12px;
 }
 
+/* Remove Staff confirmation */
+
+.department-remove-confirmation {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    padding: 20px;
+
+    background-color: #fff8f7;
+    border: 1px solid #efc3bf;
+    border-radius: 14px;
+}
+
+.department-remove-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.department-remove-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+
+    background-color: #fce8e6;
+    color: #b83230;
+
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.department-remove-heading h4 {
+    margin: 0 0 8px;
+
+    color: var(--cf-text);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.department-remove-heading p,
+.department-remove-description {
+    margin: 0;
+
+    color: var(--cf-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.department-remove-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.department-remove-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 11px 18px;
+
+    background-color: #b83230;
+    color: #ffffff;
+
+    border: none;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.department-remove-submit:hover:not(:disabled) {
+    background-color: #9e2826;
+}
+
+.department-remove-submit:disabled,
+.department-member-remove:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.department-remove-submit .material-symbols-outlined {
+    font-size: 18px;
+}

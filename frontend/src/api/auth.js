@@ -142,3 +142,24 @@ export function addDepartmentMember(departmentId, userId) {
       department: departmentId,
   });
 }
+
+export async function removeDepartmentMember(membershipId) {
+  const csrfToken = await getCsrfToken();
+
+  const response = await authFetch(
+      `/api/auth/memberships/${membershipId}/`,
+      {
+          method: "DELETE",
+          credentials: "include",
+          headers: {
+              "X-CSRFToken": csrfToken,
+          },
+      }
+  );
+
+  if (response.status === 204) {
+      return null;
+  }
+
+  return readResponse(response);
+}
