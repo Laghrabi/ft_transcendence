@@ -1,12 +1,22 @@
 import { useState, useEffect, useRef } from "react";
 import StaffSelector from "../common/StaffSelector";
 
+import { createDepartment } from "../../api/auth";
+
 import "../../styles/CreateDepartmentModal.css";
 
-function CreateDepartmentModal({ eligibleLeads, onClose }) {
+function CreateDepartmentModal({
+    eligibleLeads,
+    onClose,
+    onSuccess,
+}) {
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [administratorId, setAdministratorId] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState(null);
+
+    const submittingRef = useRef(false);
 
     const dialogRef = useRef(null);
 
@@ -21,6 +31,10 @@ function CreateDepartmentModal({ eligibleLeads, onClose }) {
     }, []);
 
     function closeModal() {
+        if (submittingRef.current) {
+            return;
+        }
+
         dialogRef.current.close();
         onClose();
     }
@@ -34,6 +48,68 @@ function CreateDepartmentModal({ eligibleLeads, onClose }) {
         if (event.target === event.currentTarget) {
             closeModal();
         }
+    }
+
+    async function handleSubmit(event) {
+        event.preventDefault();
+
+        if (submittingRef.current) {
+            return;
+        }
+
+        setSubmitError(null);
+
+        const normalizedName = name.trim();
+        const normalizedDescription = description.trim();
+        const selectedAdministratorId = Number(administratorId);
+
+        if (!normalizedName) {
+            setSubmitError("Department name is required.");
+            return;
+        }
+
+        if (normalizedName.length > 100) {
+            setSubmitError(
+                "Department name cannot exceed 100 characters."
+            );
+            return;
+        }
+
+        if (
+            !Number.isSafeInteger(selectedAdministratorId) ||
+            selectedAdministratorId <= 0 ||
+            !eligibleLeads.some(
+                (staff) => staff.id === selectedAdministratorId
+            )
+        ) {
+            setSubmitError("Please select an eligible department lead.");
+            return;
+        }
+
+        submittingRef.current = true;
+        setSubmitting(true);
+
+        try {
+            await createDepartment(
+                normalizedName,
+                normalizedDescription,
+                selectedAdministratorId
+            );
+        } catch (err) {
+            setSubmitError(
+                err.message || "Failed to create department."
+            );
+            return;
+        } finally {
+            submittingRef.current = false;
+            setSubmitting(false);
+        }
+
+        dialogRef.current.close();
+
+        onSuccess(
+            `Department "${normalizedName}" created successfully.`
+        );
     }
 
     return (
@@ -75,7 +151,7 @@ function CreateDepartmentModal({ eligibleLeads, onClose }) {
 
             </header>
 
-            <form onSubmit={(event) => event.preventDefault()}>
+            <form onSubmit={handleSubmit}>
 
                 <div className="create-department-body">
 
@@ -94,6 +170,7 @@ function CreateDepartmentModal({ eligibleLeads, onClose }) {
                             }
                             maxLength={100}
                             required
+                            disabled={submitting}
                         />
                     </div>
 
@@ -123,6 +200,7 @@ function CreateDepartmentModal({ eligibleLeads, onClose }) {
                             staffMembers={eligibleLeads}
                             selectedId={administratorId}
                             onSelect={setAdministratorId}
+                            disabled={submitting}
                         />
 
                         <p className="create-department-hint">
@@ -136,6 +214,12 @@ function CreateDepartmentModal({ eligibleLeads, onClose }) {
                             </p>
                         )}
                     </div>
+
+                    {submitError && (
+                        <p className="create-department-error" role="alert">
+                            {submitError}
+                        </p>
+                    )}
 
                     <div className="create-department-info">
 
@@ -169,9 +253,11 @@ function CreateDepartmentModal({ eligibleLeads, onClose }) {
                     <button
                         type="submit"
                         className="create-department-submit"
-                        disabled
+                        disabled={submitting || eligibleLeads.length === 0}
                     >
-                        Create Department
+                        {submitting
+                            ? "Creating Department..."
+                            : "Create Department"}
                     </button>
 
                 </footer>

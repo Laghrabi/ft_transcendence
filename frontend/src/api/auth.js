@@ -97,6 +97,14 @@ export async function getDepartments() {
   return readResponse(response);
 }
 
+export function createDepartment(name, description, administratorId) {
+    return postAuth("/api/auth/departments/", {
+        name,
+        description,
+        administrator: administratorId,
+    });
+}
+
 export async function getRoles() {
   const response = await authFetch("/api/auth/roles/", {
     credentials: "include",

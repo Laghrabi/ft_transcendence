@@ -494,3 +494,42 @@
     }
 }
 
+/* Successful department operations */
+
+.departments-success-message {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 14px 18px;
+    margin-bottom: 16px;
+
+    background-color: #e1ecdf;
+    color: #386047;
+
+    border: 1px solid #c9ddc8;
+    border-radius: 10px;
+
+    font-size: 14px;
+}
+
+.departments-success-message button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-left: auto;
+    padding: 4px;
+
+    background: transparent;
+    color: inherit;
+
+    border: none;
+    border-radius: 50%;
+
+    cursor: pointer;
+}
+
+.departments-success-message button:hover {
+    background-color: #c9ddc8;
+}
