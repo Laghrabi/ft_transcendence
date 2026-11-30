@@ -914,7 +914,13 @@ function Departments() {
                                                                 <button
                                                                     type="button"
                                                                     className="department-action-option"
-                                                                    disabled
+                                                                    onClick={() =>
+                                                                        openDetailsModal(
+                                                                            department.id,
+                                                                            "staff",
+                                                                            "view"
+                                                                        )
+                                                                    }
                                                                 >
                                                                     <span className="material-symbols-outlined">
                                                                         group
