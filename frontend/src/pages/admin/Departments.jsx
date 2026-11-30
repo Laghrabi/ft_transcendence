@@ -14,6 +14,8 @@ import CreateDepartmentModal from
     "../../components/departments/CreateDepartmentModal";
 import DepartmentDetailsModal from
     "../../components/departments/DepartmentDetailsModal";
+import EditDepartmentModal from
+    "../../components/departments/EditDepartmentModal";
 
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
@@ -75,6 +77,14 @@ function canViewDepartmentStats(user, department) {
                 membership.department_is_active === true &&
                 ["Doctor", "Nurse"].includes(membership.role_name)
         ) === true;
+}
+
+function canEditDepartment(user, department) {
+    return (
+        user?.is_active === true &&
+        user?.is_superuser === true &&
+        department?.is_active === true
+    );
 }
 
 function Departments() {
@@ -387,12 +397,24 @@ function Departments() {
 
     async function openDetailsModal(
         departmentId,
-        initialTab = "overview"
+        initialTab = "overview",
+        mode = "view"
     ) {
         if (
             detailsRequest.current !== null ||
             createRequest.current !== null ||
-            isCreateModalOpen
+            isCreateModalOpen ||
+            detailsModal !== null
+        ) {
+            return;
+        }
+
+        if (
+            mode === "edit" &&
+            (
+                currentUser?.is_active !== true ||
+                currentUser?.is_superuser !== true
+            )
         ) {
             return;
         }
@@ -415,17 +437,29 @@ function Departments() {
                 return;
             }
 
+            if (
+                mode === "edit" &&
+                !canEditDepartment(currentUser, department)
+            ) {
+                throw new Error(
+                    "You cannot edit this department."
+                );
+            }
+
             setDetailsModal({
                 department,
                 initialTab,
+                mode,
             });
 
         } catch (err) {
             if (detailsRequest.current === request) {
                 setDetailsError(
-                    err.message || "Failed to retrieve department details."
+                    err.message ||
+                    "Failed to retrieve department details."
                 );
             }
+
         } finally {
             if (detailsRequest.current === request) {
                 detailsRequest.current = null;
@@ -442,6 +476,11 @@ function Departments() {
         document
             .getElementById(`department-action-${departmentId}`)
             ?.focus();
+    }
+
+    function handleEditSuccess(message) {
+        setSuccessMessage(message);
+        refreshDepartments();
     }
 
     function refreshDepartments() {
@@ -850,11 +889,17 @@ function Departments() {
                                                                 View Details
                                                             </button>
 
-                                                            {isSuperuser && department.is_active && (
+                                                            {canEditDepartment(currentUser, department) && (
                                                                 <button
                                                                     type="button"
                                                                     className="department-action-option"
-                                                                    disabled
+                                                                    onClick={() =>
+                                                                        openDetailsModal(
+                                                                            department.id,
+                                                                            "overview",
+                                                                            "edit"
+                                                                        )
+                                                                    }
                                                                 >
                                                                     <span className="material-symbols-outlined">
                                                                         edit
@@ -937,7 +982,9 @@ function Departments() {
                 />
             )}
 
-            {detailsModal !== null && (
+            {detailsModal !== null &&
+                detailsModal.mode === "view" && (
+
                 <DepartmentDetailsModal
                     key={detailsModal.department.id}
                     department={detailsModal.department}
@@ -952,6 +999,21 @@ function Departments() {
                     }
                     initialTab={detailsModal.initialTab}
                     onClose={closeDetailsModal}
+                />
+            )}
+
+            {detailsModal !== null &&
+                detailsModal.mode === "edit" &&
+                canEditDepartment(
+                    currentUser,
+                    detailsModal.department
+                ) && (
+
+                <EditDepartmentModal
+                    key={detailsModal.department.id}
+                    department={detailsModal.department}
+                    onClose={closeDetailsModal}
+                    onSuccess={handleEditSuccess}
                 />
             )}
 

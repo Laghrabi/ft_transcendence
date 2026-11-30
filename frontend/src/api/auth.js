@@ -48,20 +48,24 @@ async function getCsrfToken() {
   return token;
 }
 
-async function postAuth(endpoint, body) {
-  const csrfToken = await getCsrfToken();
+async function writeAuth(endpoint, body, method) {
+    const csrfToken = await getCsrfToken();
 
-  const response = await authFetch(endpoint, {
-    method: "POST",
-    credentials: "include", 
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRFToken": csrfToken,
-    },
-    body: JSON.stringify(body),
-  });
+    const response = await authFetch(endpoint, {
+        method: method,
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken,
+        },
+        body: JSON.stringify(body),
+    });
 
-  return readResponse(response);
+    return readResponse(response);
+}
+
+function postAuth(endpoint, body) {
+    return writeAuth(endpoint, body, "POST");
 }
 
 export function registerUser(name, email, password, roleId, departmentId) {
@@ -115,4 +119,19 @@ export async function getRoles() {
 
 export function logoutUser() {
     return postAuth("/api/auth/logout/", {});
+}
+
+export function updateDepartment(
+    departmentId,
+    name,
+    description
+) {
+    return writeAuth(
+        `/api/auth/departments/${departmentId}/`,
+        {
+            name,
+            description,
+        },
+        "PATCH"
+    );
 }
