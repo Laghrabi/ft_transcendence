@@ -73,15 +73,23 @@ export default function CasesList() {
             aria-label="Case statistics"
           >
             <StatCard
-              label="ACTIVE PIPELINES"
-              icon="monitor_heart"
+              label="CASES CREATED TODAY"
+              icon="add_circle"
               color="green"
               value="—"
               description="Data unavailable"
             />
 
             <StatCard
-              label="BLOCKED HANDOFFS"
+              label="OPEN CASES"
+              icon="folder_open"
+              color="beige"
+              value="—"
+              description="Data unavailable"
+            />
+
+            <StatCard
+              label="BLOCKED CASES"
               icon="warning"
               color="amber"
               value="—"
@@ -90,16 +98,8 @@ export default function CasesList() {
             />
 
             <StatCard
-              label="AVG. ESCORT TIME"
-              icon="schedule"
-              color="beige"
-              value="—"
-              description="Data unavailable"
-            />
-
-            <StatCard
-              label="HANDOFFS TODAY"
-              icon="fact_check"
+              label="CLOSED CASES"
+              icon="task_alt"
               color="green"
               value="—"
               description="Data unavailable"
@@ -349,36 +349,6 @@ export default function CasesList() {
                   Next ›
                 </button>
               </div>
-            </div>
-          </section>
-
-          <section className="cases-info">
-            <span
-              className="material-symbols-outlined"
-              aria-hidden="true"
-            >
-              info
-            </span>
-
-            <div>
-              <strong>
-                Looking for past discharge logs or non-active ward runs?
-              </strong>
-
-              <p>
-                Archive access will be available when
-                supported by the backend.
-              </p>
-            </div>
-
-            <div className="cases-actions">
-              <button type="button" disabled>
-                Export Shift CSV
-              </button>
-
-              <button type="button" disabled>
-                View Protocol Guide
-              </button>
             </div>
           </section>
         </main>
