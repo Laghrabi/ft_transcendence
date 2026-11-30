@@ -139,7 +139,8 @@ function DepartmentDetailsModal({
                             : "department-details-tab"
                     }
                     aria-pressed={activeTab === "staff"}
-                    onClick={() => setActiveTab("staff")}
+                    onClick={() => changeTab("staff")}
+                    disabled={busy}
                 >
                     <span className="material-symbols-outlined">
                         groups
