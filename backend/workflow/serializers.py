@@ -1,1 +1,144 @@
-# Input validation & JSON formatting ONLY
+from rest_framework import serializers
+from .models import Case, Task
+
+
+
+class TaskSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Task
+
+        fields = [
+            "id",
+            "case",
+            "title",
+            "description",
+            "status",
+            "assigned_department",
+            "original_assigner",
+            "current_assignee",
+            "due_at",
+            "is_overdue",
+            "created_at",
+            "updated_at",
+            "started_at",
+            "completed_at",
+            "cancelled_at",
+        ]
+
+        read_only_fields = fields
+        
+class CaseSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Case
+        fields = [
+            "id",
+            "title",
+            "patient_full_name",
+            "priority",
+            "status",
+            "created_at",
+            "lead_department",
+            
+        ]
+
+        read_only_fields = fields
+        
+
+
+class CaseDetailSerializer(CaseSerializer):
+
+    tasks = TaskSerializer(many=True, read_only=True)
+
+    class Meta(CaseSerializer.Meta):
+
+        fields = CaseSerializer.Meta.fields + [
+            "date_of_birth",
+            "cni",
+            "gender",
+            "initial_note",
+            "created_by",
+            "closed_by",
+            "updated_at",
+            "completed_at",
+            "tasks",
+        ]
+
+        read_only_fields = fields
+        
+class TaskCreateSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Task
+
+        fields = [
+            "case",
+            "title",
+            "description",
+            "assigned_department",
+            "current_assignee",
+            "due_at",
+        ]
+        
+class FirstTaskCreateSerializer(TaskCreateSerializer):
+
+    class Meta(TaskCreateSerializer.Meta):
+        fields = [
+            field
+            for field in TaskCreateSerializer.Meta.fields
+            if field != "case"
+        ]
+
+
+class CaseCreateSerializer (serializers.ModelSerializer):
+    
+    first_task = FirstTaskCreateSerializer()
+    class Meta:
+        model = Case
+        fields = [
+            "patient_full_name",
+            "date_of_birth",
+            "cni",
+            "gender",
+            "title",
+            "initial_note",
+            "priority",
+            "lead_department",
+            "first_task",
+        ]
+
+
+class CaseUpdateSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+        model = Case
+        fields = [
+            "patient_full_name",
+            "date_of_birth",
+            "cni",
+            "gender",
+            "title",
+            "initial_note",
+            "priority",
+            "lead_department",
+        ]
+        
+class TaskUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Task
+        fields = [
+            "title",
+            "description",
+            "due_at",
+        ]
+        
+class TaskReassignSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Task
+        
+        fields = [
+            "current_assignee",
+            "assigned_department",
+        ]       
+        
