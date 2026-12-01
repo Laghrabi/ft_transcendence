@@ -286,20 +286,6 @@ def can_close_case(user, case):
         ).exists()
     )
 
-def can_reopen_case(user, case):
-    """
-    Check whether a user can reopen a closed case.
-    """
-
-    return (
-        case is not None
-        and case.status == case.Status.CLOSED
-        and _can_participate_in_department(
-            user,
-            case.lead_department_id
-        )
-    )
-
 def can_create_task(user, case, assignee, department):
     """
     Check whether a user can create and assign a task
@@ -468,6 +454,26 @@ def can_resolve_blocker(user, blocker):
         )
     )
 
+def _requires_task_recovery(user, department):
+    """
+    Check whether a staff member requires exceptional task
+    recovery due to account deactivation or loss of
+    membership in the relevant department.
+    """
+
+    department_id = _valid_department_id(department)
+
+    if user is None or department_id is None:
+        return False
+
+    if not user.is_active:
+        return True
+
+    return not DepartmentMembership.objects.filter(
+        user=user,
+        department_id=department_id
+    ).exists()
+
 def _can_perform_task_recovery(user, department):
     """
     Check whether the user is authorized to perform
@@ -484,8 +490,9 @@ def can_exceptionally_reassign_task(
     reason
 ):
     """
-    Check whether an administrator can exceptionally
-    reassign a task whose current assignee is deactivated.
+    Check whether a Department Administrator can exceptionally
+    reassign an unfinished task whose current assignee is
+    deactivated or no longer belongs to the assigned department.
     """
 
     if not _is_active_task(task):
@@ -497,7 +504,10 @@ def can_exceptionally_reassign_task(
     ):
         return False
 
-    if task.current_assignee.is_active:
+    if not _requires_task_recovery(
+        task.current_assignee,
+        task.assigned_department_id
+    ):
         return False
 
     if not isinstance(reason, str) or not reason.strip():
@@ -513,8 +523,9 @@ def can_exceptionally_reassign_task(
 
 def can_exceptionally_cancel_task(user, task, reason):
     """
-    Check whether an administrator can exceptionally
-    cancel a task whose original assigner is deactivated.
+    Check whether a Department Administrator can exceptionally
+    cancel an unfinished task whose original assigner is
+    deactivated or no longer belongs to the case's lead department.
     """
 
     if not _is_active_task(task):
@@ -526,7 +537,10 @@ def can_exceptionally_cancel_task(user, task, reason):
     ):
         return False
 
-    if task.original_assigner.is_active:
+    if not _requires_task_recovery(
+        task.original_assigner,
+        task.case.lead_department_id
+    ):
         return False
 
     if not isinstance(reason, str) or not reason.strip():
