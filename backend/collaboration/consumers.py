@@ -1,10 +1,11 @@
 from channels.generic.websocket import AsyncWebsocketConsumer
 import json
+from accounts.permissions import is_active_approved_user
 
 class NotificationConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         user = self.scope["user"]
-        if not user.is_authenticated:
+        if not is_active_approved_user(user):
             await self.close()
             return
         self.group_name = f"user.{user.pk}"

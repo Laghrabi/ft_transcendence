@@ -9,6 +9,7 @@ import Users from "./pages/admin/Users.jsx";
 import Departments from "./pages/admin/Departments.jsx";
 import CreateCase from "./pages/cases/CreateCase.jsx";
 import MyTasks from "./pages/my-tasks/MyTasks.jsx";
+import Analytics from "./pages/analytics/Analytics.jsx"
 
 function App() {
   return (
@@ -24,7 +25,9 @@ function App() {
         <Route path="/admin/users" element={<Users />} />
         <Route path="/admin/departments" element={<Departments />} />
         <Route path="/cases/new" element={<CreateCase />} />
-        <Route path="/my-tasks" element={<MyTasks />} />    
+        <Route path="/my-tasks" element={<MyTasks />} /> 
+        <Route path="/analytics" element={<Analytics />} />    
+
       </Routes>
     </BrowserRouter>
   );
