@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import User
@@ -40,7 +41,21 @@ def _has_active_admin_role(user):
 
     return False
 
+class NormalizedEmailField(serializers.EmailField):
+    def to_internal_value(self, data):
+        email = super().to_internal_value(data)
+
+        return User.objects.normalize_email(email.strip())
+
 class RegisterSerializer(serializers.ModelSerializer):
+    email = NormalizedEmailField(
+        max_length=255,
+        validators=[
+            UniqueValidator(
+                queryset=User.objects.all()
+            )
+        ],
+    )
     requested_department = serializers.PrimaryKeyRelatedField(
         queryset=Department.objects.filter(is_active=True),
         required=True,
@@ -252,6 +267,14 @@ class CurrentUserSerializer(StaffDetailsSerializer):
         read_only_fields = fields
 
 class UpdateProfileSerializer(serializers.ModelSerializer):
+    email = NormalizedEmailField(
+        max_length=255,
+        validators=[
+            UniqueValidator(
+                queryset=User.objects.all()
+            )
+        ],
+    )
     class Meta:
         model = User
         fields = [
