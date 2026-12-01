@@ -1,7 +1,8 @@
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect
+from rest_framework.exceptions import ValidationError
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -30,6 +31,45 @@ from .serializers import (
 from django.db.models import Q, Prefetch
 from workflow.models import Case, Task
 
+def _save_department(serializer):
+    """
+    Save a department and convert duplicate name constraint
+    violations into API validation errors.
+    """
+
+    try:
+        with transaction.atomic():
+            return serializer.save()
+
+    except IntegrityError as exc:
+        database_error = exc.__cause__
+
+        diagnostics = getattr(
+            database_error,
+            "diag",
+            None,
+        )
+
+        constraint_name = getattr(
+            diagnostics,
+            "constraint_name",
+            None,
+        )
+
+        if (
+            getattr(database_error, "sqlstate", None) == "23505"
+            and constraint_name in (
+                "unique_department_name_ci",
+                "accounts_department_name_key",
+            )
+        ):
+            raise ValidationError({
+                "name": [
+                    "A department with this name already exists."
+                ]
+            }) from exc
+
+        raise
 
 def _department_queryset():
     administrator_memberships = (
@@ -116,7 +156,7 @@ class DepartmentListCreateView(APIView):
 
         with transaction.atomic():
 
-            department = serializer.save()
+            department = _save_department(serializer)
 
             administrator_membership = DepartmentMembership.objects.get(
                 user=administrator,
@@ -232,7 +272,7 @@ class DepartmentDetailView(APIView):
 
             if changes:
 
-                serializer.save()
+                _save_department(serializer)
 
                 record_audit_event(
                     actor=request.user,

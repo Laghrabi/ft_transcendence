@@ -22,11 +22,9 @@ export default function CasesList() {
 
   return (
     <div className="cf-dashboard cf-cases">
-
       <Sidebar />
 
       <div className="cf-page">
-
         <Topbar>
           <Notifications
             showNotifications={showNotifications}
@@ -42,10 +40,6 @@ export default function CasesList() {
         </Topbar>
 
         <main className="cf-main cases-main">
-
-          {/* Statistics cards */}
-          {/* TODO: Connect real case statistics APIs. */}
-
           <section
             className="cf-stats cases-stats"
             aria-label="Case statistics"
@@ -84,8 +78,6 @@ export default function CasesList() {
             />
           </section>
 
-          {/* Page heading */}
-
           <section className="cases-heading">
             <div>
               <span className="cases-eyebrow">
@@ -96,7 +88,7 @@ export default function CasesList() {
 
               <p>
                 Search, filter, and track cross-department
-                hospital coordination cases.
+                hospital coordination cases in real time.
               </p>
             </div>
 
@@ -130,28 +122,30 @@ export default function CasesList() {
             </div>
           </section>
 
-          {/* Case categories */}
-
           <div className="cases-segments">
-
             <div
               className="cases-tabs"
               aria-label="Case categories"
             >
-              {[
-                "Active Cases",
-                "Blocked / Delayed",
-                "Completed",
-                "Archived",
-              ].map((label) => (
-                <button
-                  key={label}
-                  type="button"
-                  disabled
-                >
-                  {label} <span>—</span>
-                </button>
-              ))}
+              <button
+                type="button"
+                className="cases-tab-active"
+                disabled
+              >
+                Active Cases <span>—</span>
+              </button>
+
+              <button type="button" disabled>
+                Blocked / Delayed <span>—</span>
+              </button>
+
+              <button type="button" disabled>
+                Completed <span>—</span>
+              </button>
+
+              <button type="button" disabled>
+                Archived
+              </button>
             </div>
 
             <div className="cases-legend">
@@ -159,18 +153,13 @@ export default function CasesList() {
               <span>Pending Handshake</span>
               <span>Bottleneck SLA</span>
             </div>
-
           </div>
-
-          {/* Search and filters */}
-          {/* TODO: Connect filters to real case data. */}
 
           <section
             className="cases-filters"
             aria-label="Case filters"
           >
             <div className="cases-filter-grid">
-
               <div className="cases-search">
                 <span
                   className="material-symbols-outlined"
@@ -180,6 +169,7 @@ export default function CasesList() {
                 </span>
 
                 <input
+                  type="search"
                   aria-label="Search cases"
                   placeholder="Search by Case ID, reference, or keyword..."
                   disabled
@@ -200,28 +190,44 @@ export default function CasesList() {
                   <option>All {label}</option>
                 </select>
               ))}
-
             </div>
 
             <div className="cases-filter-footer">
-              <span>
-                Filters unavailable until case data is connected.
-              </span>
+              <div className="cases-filter-summary">
+                <strong>ACTIVE:</strong>
+
+                <span className="cases-filter-tag">
+                  Type: All
+                </span>
+
+                <span className="cases-filter-tag">
+                  Priority: All
+                </span>
+
+                <span className="cases-filter-count">
+                  Results unavailable
+                </span>
+              </div>
 
               <div className="cases-actions">
-                <button type="button" disabled>
+                <button
+                  type="button"
+                  className="cases-reset"
+                  disabled
+                >
                   Reset Filters
                 </button>
 
-                <button type="button" disabled>
+                <button
+                  type="button"
+                  className="cases-apply"
+                  disabled
+                >
                   Apply Filters
                 </button>
               </div>
             </div>
           </section>
-
-          {/* Cases table */}
-          {/* TODO: Fetch and render real cases from Django. */}
 
           <section
             className="cases-table-panel"
@@ -234,18 +240,14 @@ export default function CasesList() {
               aria-label="Scrollable cases table"
             >
               <table className="cases-table">
-
                 <thead>
                   <tr>
                     {[
                       "Case ID & Ref",
-                      "Workflow Type",
-                      "Lead Department",
-                      "Current Stage",
                       "Coordinator / Lead",
                       "Status",
                       "Priority",
-                      "Waiting Time & SLA",
+                      "Waiting Time",
                       "Actions",
                     ].map((heading) => (
                       <th key={heading} scope="col">
@@ -258,7 +260,7 @@ export default function CasesList() {
                 <tbody>
                   <tr>
                     <td
-                      colSpan={9}
+                      colSpan={6}
                       className="cases-unavailable"
                     >
                       <span
@@ -277,43 +279,49 @@ export default function CasesList() {
                     </td>
                   </tr>
                 </tbody>
-
               </table>
             </div>
 
-            {/* Pagination */}
-
             <div className="cases-pagination">
+              <div className="cases-pagination-info">
+                <span>Case count unavailable</span>
 
-              <span>Case count unavailable</span>
+                <span className="cases-pagination-divider">
+                  •
+                </span>
 
-              <label>
-                Rows per page:
+                <label>
+                  Rows per page:
 
-                <select disabled defaultValue="7">
-                  <option>7</option>
-                  <option>15</option>
-                  <option>30</option>
-                </select>
-              </label>
+                  <select disabled defaultValue="7">
+                    <option>7</option>
+                    <option>15</option>
+                    <option>30</option>
+                  </select>
+                </label>
+              </div>
 
-              <div className="cases-actions">
+              <div className="cases-pagination-buttons">
                 <button type="button" disabled>
                   ‹ Previous
+                </button>
+
+                <button
+                  type="button"
+                  className="cases-page-active"
+                  disabled
+                >
+                  1
                 </button>
 
                 <button type="button" disabled>
                   Next ›
                 </button>
               </div>
-
             </div>
           </section>
 
-          {/* Archive information */}
-
           <section className="cases-info">
-
             <span
               className="material-symbols-outlined"
               aria-hidden="true"
@@ -341,9 +349,7 @@ export default function CasesList() {
                 View Protocol Guide
               </button>
             </div>
-
           </section>
-
         </main>
       </div>
     </div>

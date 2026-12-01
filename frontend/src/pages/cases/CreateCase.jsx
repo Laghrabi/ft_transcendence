@@ -49,15 +49,27 @@ export default function CreateCase() {
                 Cases
               </Link>
               <span>/</span>
-              <span>Initiate New Case</span>
+              <span>Create New Case</span>
             </nav>
 
             <h1>Initiate Operational Case</h1>
 
-            <p>
-              Launch a structured cross-department hospital
-              coordination workflow using a workflow template.
-            </p>
+            <div className="create-header-bottom">
+              <p>
+                Create a new case manually by entering the initial
+                information and assigning the first task.
+              </p>
+
+              <div className="create-protocol">
+                <span className="material-symbols-outlined">
+                  health_and_safety
+                </span>
+                <div>
+                  <span>Standard Care Protocol</span>
+                  <small>v4.8</small>
+                </div>
+              </div>
+            </div>
           </header>
 
           <form
@@ -69,34 +81,108 @@ export default function CreateCase() {
                 <div className="create-section-heading">
                   <h2>
                     <span className="create-number">1</span>
-                    Select Workflow Template
+                    Case Information
                   </h2>
-                  <span className="create-tag">Required</span>
                 </div>
 
                 <p className="create-description">
-                  Choose the standardized sequence that dictates
-                  department handoffs and dependencies.
+                  Enter the basic information about the patient
+                  and the reason for this case.
                 </p>
 
-                {/* TODO: Get workflow templates from backend */}
+                <div className="create-fields">
+                  <label className="create-field">
+                    <span>
+                      Patient Full Name <b>*</b>
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Enter patient full name"
+                      required
+                    />
+                  </label>
 
-                <div className="create-templates">
-                  {[1, 2, 3, 4].map((number) => (
-                    <div className="create-template" key={number}>
-                      <span className="create-template-icon material-symbols-outlined">
-                        account_tree
-                      </span>
+                  <label className="create-field">
+                    <span>
+                      Date of Birth <b>*</b>
+                    </span>
+                    <input type="date" required />
+                  </label>
 
-                      <h3>Workflow Template</h3>
-                      <p>Template data unavailable</p>
+                  <label className="create-field">
+                    <span>
+                      Patient ID (Hospital MRN) <b>*</b>
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Enter hospital MRN"
+                      required
+                    />
+                  </label>
 
-                      <div className="create-template-details">
-                        <span>— Ordered Steps</span>
-                        <span>SLA: —</span>
-                      </div>
-                    </div>
-                  ))}
+                  <label className="create-field">
+                    <span>
+                      Gender <b>*</b>
+                    </span>
+                    <select defaultValue="" required>
+                      <option value="" disabled>
+                        Select gender
+                      </option>
+                      <option>Male</option>
+                      <option>Female</option>
+                      <option>Other</option>
+                    </select>
+                  </label>
+
+                  <label className="create-field">
+                    <span>
+                      Reason for Visit / Case Type <b>*</b>
+                    </span>
+                    <select defaultValue="" required>
+                      <option value="" disabled>
+                        Select case type
+                      </option>
+                      <option>Emergency Admission</option>
+                      <option>Elective Admission</option>
+                      <option>Patient Transfer</option>
+                      <option>Imaging Request</option>
+                      <option>Pharmacy Request</option>
+                      <option>Discharge</option>
+                      <option>Other</option>
+                    </select>
+                  </label>
+
+                  <label className="create-field">
+                    <span>
+                      Priority <b>*</b>
+                    </span>
+                    <select
+                      value={priority}
+                      onChange={(event) =>
+                        setPriority(event.target.value)
+                      }
+                    >
+                      <option>Low</option>
+                      <option>Medium</option>
+                      <option>High</option>
+                      <option>Urgent</option>
+                    </select>
+                  </label>
+
+                  <label className="create-field create-full-width">
+                    <span>
+                      Initial Notes <b>*</b>
+                    </span>
+                    <textarea
+                      placeholder="Enter initial case notes..."
+                      maxLength={500}
+                      rows={4}
+                      required
+                    />
+                    <small className="create-character-limit">
+                      Maximum 500 characters
+                    </small>
+                  </label>
                 </div>
               </section>
 
@@ -104,70 +190,91 @@ export default function CreateCase() {
                 <div className="create-section-heading">
                   <h2>
                     <span className="create-number">2</span>
-                    Operational Parameters
+                    Create First Task
                   </h2>
-                  <small>Routing Metadata</small>
                 </div>
 
+                <p className="create-description">
+                  Assign the first task to the appropriate staff member.
+                  Additional tasks can be added later.
+                </p>
+
                 <div className="create-fields">
-                  {/* TODO: Get departments and coordinators from backend */}
-
                   <label className="create-field">
-                    <span>Originating Department *</span>
-                    <select disabled>
-                      <option>Select department</option>
-                    </select>
-                  </label>
-
-                  <label className="create-field">
-                    <span>Initial Case Coordinator *</span>
-                    <select disabled>
-                      <option>Select coordinator</option>
-                    </select>
-                  </label>
-
-                  <div className="create-priority">
-                    <p>Priority & Dispatch Urgency *</p>
-
-                    <div className="create-priority-options">
-                      {["Low", "Medium", "High", "Urgent"].map((level) => (
-                        <button
-                          key={level}
-                          type="button"
-                          aria-pressed={priority === level}
-                          className={`priority-option ${level.toLowerCase()} ${
-                            priority === level ? "selected" : ""
-                          }`}
-                          onClick={() => setPriority(level)}
-                        >
-                          <span className="priority-dot"></span>
-                          {level}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <label className="create-field">
-                    <span>Location / Bed / Ref ID *</span>
+                    <span>
+                      Task Title <b>*</b>
+                    </span>
                     <input
                       type="text"
-                      placeholder="Enter operational reference"
+                      placeholder="e.g. Initial Assessment"
+                      maxLength={200}
                       required
                     />
-                    <small>
-                      Do not enter sensitive patient data.
-                    </small>
                   </label>
 
                   <label className="create-field">
-                    <span>Target Completion SLA *</span>
-                    <input
-                      type="text"
-                      placeholder="Not available yet"
-                      disabled
+                    <span>
+                      Assign To <b>*</b>
+                    </span>
+                    <select defaultValue="" required>
+                      <option value="" disabled>
+                        Select role
+                      </option>
+                      <option>Doctor</option>
+                      <option>Nurse</option>
+                      <option>Pharmacist</option>
+                      <option>Operational Staff</option>
+                    </select>
+                  </label>
+
+                  <label className="create-field create-full-width">
+                    <span>
+                      Select Staff Member <b>*</b>
+                    </span>
+                    <select disabled>
+                      <option>Select staff member</option>
+                    </select>
+                  </label>
+
+                  <div className="create-task-fields create-full-width">
+                    <label className="create-field">
+                      <span>
+                        Department <b>*</b>
+                      </span>
+                      <select disabled>
+                        <option>Select department</option>
+                      </select>
+                    </label>
+
+                    <label className="create-field">
+                      <span>
+                        Priority <b>*</b>
+                      </span>
+                      <select defaultValue="Medium">
+                        <option>Low</option>
+                        <option>Medium</option>
+                        <option>High</option>
+                        <option>Urgent</option>
+                      </select>
+                    </label>
+
+                    <label className="create-field">
+                      <span>
+                        Expected Completion <b>*</b>
+                      </span>
+                      <input type="datetime-local" required />
+                    </label>
+                  </div>
+
+                  <label className="create-field create-full-width">
+                    <span>Task Instructions</span>
+                    <textarea
+                      placeholder="Enter instructions for the assigned staff member..."
+                      maxLength={500}
+                      rows={4}
                     />
-                    <small>
-                      Based on workflow and priority.
+                    <small className="create-character-limit">
+                      Maximum 500 characters
                     </small>
                   </label>
                 </div>
@@ -177,82 +284,232 @@ export default function CreateCase() {
                 <div className="create-section-heading">
                   <h2>
                     <span className="create-number">3</span>
-                    Coordination & Dispatch Brief
+                    Workflow Timeline
                   </h2>
                 </div>
 
-                <textarea
-                  aria-label="Coordination and dispatch brief"
-                  placeholder="Enter operational coordination instructions..."
-                  rows="4"
-                />
-
-                <small>
-                  Do not include sensitive patient information.
-                </small>
-              </section>
-            </div>
-
-            <div className="create-right">
-              <section className="create-blueprint">
-                <div className="create-section-heading">
-                  <h2>
-                    <span className="material-symbols-outlined">
-                      route
-                    </span>
-                    Execution Blueprint
-                  </h2>
-                  <span className="create-tag">Preview</span>
-                </div>
-
-                <div className="create-blueprint-info">
-                  <span className="material-symbols-outlined">
-                    account_tree
-                  </span>
-                  <p>
-                    The workflow sequence will appear here when
-                    a template is available and selected.
-                  </p>
-                </div>
-
-                <p className="create-preview-title">
-                  Sequence Preview
+                <p className="create-description">
+                  Additional tasks will be added here as the case progresses.
                 </p>
 
-                {/* TODO: Display workflow tasks from backend */}
+                <div className="create-timeline">
+                  <div className="create-timeline-number">1</div>
 
-                <div className="create-empty">
-                  <span className="material-symbols-outlined">
-                    account_tree
-                  </span>
-                  <p>No workflow preview available</p>
+                  <div className="create-timeline-task">
+                    <div className="create-timeline-icon">
+                      <span className="material-symbols-outlined">
+                        person
+                      </span>
+                    </div>
+
+                    <div className="create-timeline-content">
+                      <h3>Initial Task</h3>
+                      <p>Staff member not selected</p>
+                    </div>
+
+                    <span className="create-pending">
+                      Pending
+                    </span>
+                  </div>
                 </div>
               </section>
 
-              <section className="create-section create-actions">
-                <div className="create-section-heading">
-                  <span>Pre-Flight Check</span>
-                  <span className="create-tag">Incomplete</span>
-                </div>
+              <div className="create-actions">
+                <Link className="create-cancel" to="/cases">
+                  Cancel
+                </Link>
 
-                {/* TODO: Connect case creation to backend */}
+                <button
+                  className="create-pdf-button"
+                  type="button"
+                  disabled
+                >
+                  <span className="material-symbols-outlined">
+                    description
+                  </span>
+                  Generate PDF
+                </button>
 
                 <button
                   className="create-submit"
                   type="submit"
                   disabled
                 >
-                  Create & Launch Workflow
+                  Create & Launch Case
                   <span className="material-symbols-outlined">
                     arrow_forward
                   </span>
                 </button>
-
-                <Link className="create-cancel" to="/cases">
-                  Cancel & Return to Cases
-                </Link>
-              </section>
+              </div>
             </div>
+
+            <aside className="create-right">
+              <section className="create-blueprint">
+                <div className="create-section-heading">
+                  <h2>
+                    <span className="material-symbols-outlined">
+                      account_tree
+                    </span>
+                    Execution Blueprint
+                  </h2>
+
+                  <span className="create-tag">
+                    Manual Entry
+                  </span>
+                </div>
+
+                <div className="create-blueprint-info">
+                  <span className="material-symbols-outlined">
+                    schema
+                  </span>
+
+                  <div>
+                    <h3>1 initial task</h3>
+                    <p>
+                      You can add more tasks as the case progresses.
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              <section className="create-preview">
+                <h2 className="create-preview-title">
+                  Case Preview
+                </h2>
+
+                <div className="create-preview-list">
+                  <div className="create-preview-item">
+                    <div className="create-preview-icon">
+                      <span className="material-symbols-outlined">
+                        person
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3>Patient</h3>
+                      <p>Not entered</p>
+                      <small>MRN — Gender — Age</small>
+                    </div>
+                  </div>
+
+                  <div className="create-preview-item">
+                    <div className="create-preview-icon">
+                      <span className="material-symbols-outlined">
+                        folder_managed
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3>Case Type</h3>
+                      <p>Not selected</p>
+                    </div>
+                  </div>
+
+                  <div className="create-preview-item">
+                    <div className="create-preview-icon">
+                      <span className="material-symbols-outlined">
+                        flag
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3>Priority</h3>
+
+                      <p className="create-preview-priority">
+                        <span
+                          className={`priority-dot ${priority.toLowerCase()}`}
+                        ></span>
+                        {priority}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="create-preview-item">
+                    <div className="create-preview-icon">
+                      <span className="material-symbols-outlined">
+                        domain
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3>Department</h3>
+                      <p>Not selected</p>
+                    </div>
+                  </div>
+
+                  <div className="create-preview-item">
+                    <div className="create-preview-icon">
+                      <span className="material-symbols-outlined">
+                        person
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3>Created By</h3>
+                      <p>Current user</p>
+                      <small>Creation date</small>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="create-pdf-preview">
+                <div className="create-pdf-heading">
+                  <h2 className="create-preview-title">
+                    PDF Preview
+                  </h2>
+
+                  <span className="create-preview-badge">
+                    <span className="material-symbols-outlined">
+                      visibility
+                    </span>
+                    Preview
+                  </span>
+                </div>
+
+                <div className="create-pdf-paper">
+                  <div className="create-pdf-brand">
+                    <div className="create-pdf-logo">
+                      <span className="material-symbols-outlined">
+                        medical_services
+                      </span>
+                    </div>
+
+                    <strong>CareFlow</strong>
+                  </div>
+
+                  <h3>Patient Case Summary</h3>
+
+                  <div className="create-pdf-details">
+                    <p>Patient: —</p>
+                    <p>MRN: —</p>
+                    <p>Case Type: —</p>
+                    <p>Priority: {priority}</p>
+                    <p>Created: —</p>
+                    <p>Created By: —</p>
+                  </div>
+
+                  <table className="create-pdf-table">
+                    <thead>
+                      <tr>
+                        <th>Initial Task</th>
+                        <th>Assigned To</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      <tr>
+                        <td>Not entered</td>
+                        <td>
+                          Not assigned
+                          <small>Due: —</small>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </aside>
           </form>
         </main>
       </div>

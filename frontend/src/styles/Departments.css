@@ -1,0 +1,535 @@
+/* Department directory */
+
+.departments-directory {
+    padding: 24px;
+    background-color: #ffffff;
+    border: 1px solid var(--cf-border);
+    border-radius: 20px;
+}
+
+.departments-directory-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+/* Search */
+
+.departments-search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+    padding: 12px 16px;
+    background-color: var(--cf-surface);
+    border: 1px solid var(--cf-border);
+    border-radius: 12px;
+    color: var(--cf-muted);
+}
+
+.departments-search input {
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--cf-text);
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.departments-search input::placeholder {
+    color: var(--cf-muted);
+}
+
+.departments-search:focus-within {
+    border-color: var(--cf-primary);
+    outline: 1px solid var(--cf-primary);
+}
+
+/* Status filter */
+
+.departments-status-filter {
+    min-height: 46px;
+    padding: 10px 16px;
+    background-color: var(--cf-surface);
+    border: 1px solid var(--cf-border);
+    border-radius: 12px;
+    color: var(--cf-text);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.departments-status-filter:focus-visible {
+    outline: 2px solid var(--cf-primary);
+    outline-offset: 2px;
+}
+
+/* Department table */
+
+.departments-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+    font-size: 14px;
+}
+
+.departments-table thead th {
+    padding: 18px 16px;
+    background-color: var(--cf-surface);
+    color: var(--cf-muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.departments-table thead th:first-child {
+    border-radius: 12px 0 0 12px;
+}
+
+.departments-table thead th:last-child {
+    border-radius: 0 12px 12px 0;
+}
+
+.departments-table tbody td {
+    padding: 18px 16px;
+    border-bottom: 1px solid var(--cf-border);
+    vertical-align: middle;
+}
+
+.departments-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.departments-table tbody tr:hover {
+    background-color: var(--cf-background);
+}
+
+.departments-table th:nth-child(3),
+.departments-table td:nth-child(3),
+.departments-table th:last-child,
+.departments-table td:last-child {
+    text-align: center;
+}
+
+/* Department identity */
+
+.department-identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.department-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    background-color: #e1ecdf;
+    color: var(--cf-primary);
+    border-radius: 50%;
+}
+
+.department-icon .material-symbols-outlined {
+    font-size: 24px;
+}
+
+.department-name {
+    color: var(--cf-text);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* Department lead */
+
+.department-lead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--cf-text);
+    font-weight: 600;
+}
+
+.department-lead-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    background-color: #e1ecdf;
+    color: var(--cf-primary);
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+}
+
+.department-lead-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.department-staff-count {
+    color: var(--cf-text);
+    font-weight: 700;
+}
+
+/* Department status */
+
+.department-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.department-active {
+    background-color: #e1ecdf;
+    color: #386047;
+}
+
+.department-inactive {
+    background-color: var(--cf-error-container, #ffdad8);
+    color: var(--cf-error, #b83230);
+}
+
+.department-status-dot {
+    width: 7px;
+    height: 7px;
+    background-color: currentColor;
+    border-radius: 50%;
+}
+
+/* Actions button */
+
+.department-actions {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+}
+
+.department-action-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background-color: var(--cf-surface);
+    color: var(--cf-muted);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.department-action-trigger:hover:not(:disabled) {
+    background-color: var(--cf-surface-high);
+    color: var(--cf-text);
+}
+
+.department-action-trigger:disabled,
+.departments-status-filter:disabled,
+.departments-search input:disabled {
+    cursor: not-allowed;
+}
+
+.department-action-trigger:focus-visible {
+    outline: 2px solid var(--cf-primary);
+    outline-offset: 2px;
+}
+
+/* Directory footer */
+
+.departments-directory-footer {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--cf-border);
+    color: var(--cf-muted);
+    font-size: 13px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1200px) {
+    .departments-directory {
+        padding: 18px;
+    }
+
+    .departments-table tbody td,
+    .departments-table thead th {
+        padding: 14px 10px;
+    }
+}
+
+@media (max-width: 1050px) {
+    .departments-table-wrapper {
+        overflow-x: auto;
+    }
+
+    .departments-table {
+        min-width: 650px;
+    }
+}
+
+@media (max-width: 800px) {
+    .departments-directory-header {
+        flex-wrap: wrap;
+    }
+
+    .departments-search {
+        flex-basis: 100%;
+    }
+}
+
+@media (max-width: 550px) {
+    .departments-directory {
+        padding: 12px;
+    }
+
+    .departments-status-filter {
+        width: 100%;
+    }
+}
+
+/* Loading, errors and empty states */
+
+.departments-table .departments-table-message {
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--cf-muted);
+}
+
+.departments-table .departments-error {
+    color: var(--cf-error, #b83230);
+}
+
+.departments-error button {
+    display: inline-block;
+    margin-left: 10px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-family: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Page heading */
+
+.departments-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+/* Create Department button */
+
+.departments-create-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    padding: 14px 22px;
+
+    background-color: var(--cf-primary);
+    color: #ffffff;
+
+    border: none;
+    border-radius: 12px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.departments-create-button:hover:not(:disabled) {
+    background-color: #3d684a;
+}
+
+/* Department actions dropdown */
+
+.department-action-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+
+    min-width: 220px;
+    padding: 6px;
+
+    background-color: #ffffff;
+    border: 1px solid var(--cf-border);
+    border-radius: 12px;
+
+    box-shadow: 0 8px 24px rgba(46, 50, 48, 0.12);
+}
+
+.department-action-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: 100%;
+    padding: 12px;
+
+    background: transparent;
+    color: var(--cf-text);
+
+    border: none;
+    border-radius: 7px;
+
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+
+    cursor: pointer;
+}
+
+.department-action-option:not(:last-child) {
+    border-bottom: 1px solid var(--cf-border, #e5e0d8);
+    border-radius: 0;
+}
+
+.department-action-option:hover:not(:disabled) {
+    background-color: var(--cf-surface);
+}
+
+.department-action-option .material-symbols-outlined {
+    font-size: 19px;
+}
+
+.department-action-danger {
+    color: var(--cf-error, #b83230);
+}
+
+.department-action-danger:hover:not(:disabled) {
+    background-color: var(--cf-error-container, #ffdad8);
+}
+
+.department-action-success {
+    color: var(--cf-primary);
+}
+
+.department-action-option:disabled,
+.departments-create-button:disabled {
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.department-action-option:focus-visible,
+.departments-create-button:focus-visible {
+    outline: 2px solid var(--cf-primary);
+    outline-offset: 2px;
+}
+
+@media (max-width: 1050px) {
+    .department-actions {
+        flex-direction: column;
+        align-items: flex-end;
+    }
+
+    .department-action-menu {
+        position: static;
+        margin-top: 8px;
+    }
+}
+
+/* Department analytics cards */
+
+.cf-dashboard .departments-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+/* Analytics error */
+
+.departments-analytics-error {
+    margin-bottom: 16px;
+    color: var(--cf-error, #b83230);
+    font-size: 13px;
+}
+
+.departments-analytics-error button {
+    margin-left: 10px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-family: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Responsive analytics layout */
+
+@media (max-width: 800px) {
+    .cf-dashboard .departments-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 550px) {
+    .cf-dashboard .departments-stats {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Successful department operations */
+
+.departments-success-message {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 14px 18px;
+    margin-bottom: 16px;
+
+    background-color: #e1ecdf;
+    color: #386047;
+
+    border: 1px solid #c9ddc8;
+    border-radius: 10px;
+
+    font-size: 14px;
+}
+
+.departments-success-message button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-left: auto;
+    padding: 4px;
+
+    background: transparent;
+    color: inherit;
+
+    border: none;
+    border-radius: 50%;
+
+    cursor: pointer;
+}
+
+.departments-success-message button:hover {
+    background-color: #c9ddc8;
+}

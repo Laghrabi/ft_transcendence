@@ -1,4 +1,4 @@
-async function readResponse(response) {
+export async function readResponse(response) {
   const data = await response.json().catch(() => null);
 
   if (response.ok && (!data || typeof data !== "object")) {
@@ -17,7 +17,7 @@ async function readResponse(response) {
   return data;
 }
 
-async function authFetch(url, options) {
+export async function authFetch(url, options) {
   try {
     return await fetch(url, options);
   } catch {
@@ -25,7 +25,7 @@ async function authFetch(url, options) {
   }
 }
 
-async function getCsrfToken() {
+export async function getCsrfToken() {
   const response = await authFetch("/api/auth/csrf/", {
     credentials: "include",
   });
@@ -48,20 +48,33 @@ async function getCsrfToken() {
   return token;
 }
 
-async function postAuth(endpoint, body) {
+export async function writeAuth(endpoint, body, method) {
   const csrfToken = await getCsrfToken();
 
-  const response = await authFetch(endpoint, {
-    method: "POST",
-    credentials: "include", 
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRFToken": csrfToken,
-    },
-    body: JSON.stringify(body),
-  });
+  let response;
+
+  try {
+      response = await authFetch(endpoint, {
+          method: method,
+          credentials: "include",
+          headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": csrfToken,
+          },
+          body: JSON.stringify(body),
+      });
+
+  } catch {
+      throw new Error(
+          "The connection was interrupted. The operation may have succeeded. Please refresh and verify before retrying."
+      );
+  }
 
   return readResponse(response);
+}
+
+export function postAuth(endpoint, body) {
+  return writeAuth(endpoint, body, "POST");
 }
 
 export function registerUser(name, email, password, roleId, departmentId) {
@@ -97,10 +110,16 @@ export async function getDepartments() {
   return readResponse(response);
 }
 
+
+
 export async function getRoles() {
   const response = await authFetch("/api/auth/roles/", {
     credentials: "include",
   });
 
   return readResponse(response);
+}
+
+export function logoutUser() {
+    return postAuth("/api/auth/logout/", {});
 }
