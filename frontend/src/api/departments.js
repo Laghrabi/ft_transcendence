@@ -1,3 +1,12 @@
+import {
+    readResponse,
+    authFetch,
+    getCsrfToken,
+    writeAuth,
+    postAuth
+} from "./auth";
+
+
 export async function getDepartmentDetails(departmentId) {
     const response = await fetch(
         `/api/auth/departments/${departmentId}/`,
@@ -65,3 +74,102 @@ export async function getDepartmentMemberships(
 
     return data;
 }
+
+export function createDepartment(name, description, administratorId) {
+    return postAuth("/api/auth/departments/", {
+        name,
+        description,
+        administrator: administratorId,
+    });
+}
+
+export function updateDepartment(
+    departmentId,
+    name,
+    description
+) {
+    return writeAuth(
+        `/api/auth/departments/${departmentId}/`,
+        {
+            name,
+            description,
+        },
+        "PATCH"
+    );
+}
+
+export function addDepartmentMember(departmentId, userId) {
+  return postAuth("/api/auth/memberships/", {
+      user: userId,
+      department: departmentId,
+  });
+}
+
+export async function removeDepartmentMember(membershipId) {
+    const csrfToken = await getCsrfToken();
+
+    let response;
+
+    try {
+        response = await authFetch(
+            `/api/auth/memberships/${membershipId}/`,
+            {
+                method: "DELETE",
+                credentials: "include",
+                headers: {
+                    "X-CSRFToken": csrfToken,
+                },
+            }
+        );
+
+    } catch {
+        throw new Error(
+            "The connection was interrupted. The staff member may have been removed. Please refresh and verify before retrying."
+        );
+    }
+
+    if (response.status === 204) {
+        return null;
+    }
+
+    return readResponse(response);
+  }
+
+export function activateDepartment(departmentId) {
+    return postAuth(
+        `/api/auth/departments/${departmentId}/activate/`,
+        {}
+    );
+}
+
+export function deactivateDepartment(departmentId) {
+    return postAuth(
+        `/api/auth/departments/${departmentId}/deactivate/`,
+        {}
+    );
+}
+
+export function updateDepartmentTaskAcceptance(
+    departmentId,
+    acceptsNewTasks
+  ) {
+    return writeAuth(
+        `/api/auth/departments/${departmentId}/task-acceptance/`,
+        {
+            accepts_new_tasks: acceptsNewTasks,
+        },
+        "PATCH"
+    );
+  }
+
+export function transferDepartmentAdministrator(
+    departmentId,
+    newAdministratorId
+  ) {
+    return postAuth(
+        `/api/auth/departments/${departmentId}/transfer-administrator/`,
+        {
+            new_administrator: newAdministratorId,
+        }
+    );
+  }

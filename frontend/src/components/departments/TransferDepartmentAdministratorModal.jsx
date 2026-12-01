@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 
 import { getStaffMembers } from "../../api/users";
-import { transferDepartmentAdministrator } from "../../api/auth";
+import { transferDepartmentAdministrator } from "../../api/departments";
 
 import StaffSelector from "../common/StaffSelector";
 

@@ -4,7 +4,7 @@ import {
     activateDepartment,
     deactivateDepartment,
     updateDepartmentTaskAcceptance,
-} from "../../api/auth";
+} from "../../api/departments";
 
 import "../../styles/DepartmentSettings.css";
 

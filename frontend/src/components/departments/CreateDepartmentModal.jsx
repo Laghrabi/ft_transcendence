@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import StaffSelector from "../common/StaffSelector";
 
-import { createDepartment } from "../../api/auth";
+import { createDepartment } from "../../api/departments";
 
 import "../../styles/CreateDepartmentModal.css";
 

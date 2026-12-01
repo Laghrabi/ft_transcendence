@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 
-import { updateDepartment } from "../../api/auth";
+import { updateDepartment } from "../../api/departments";
 
 import "../../styles/DepartmentDetailsModal.css";
 
