@@ -62,10 +62,19 @@ export async function getDashboardStats({ signal } = {}) {
   };
 }
 
-export async function getAnalyticsSummary() {
-    const response = await fetch("/api/analytics/summary/", {
-        credentials: "include"
-    });
+
+export async function getAnalyticsSummary(startDate = "", endDate = "") {
+
+    const params = new URLSearchParams();
+    // Add the start date if it is not empty
+    if (startDate) {
+        params.append("start_date", startDate);
+    }
+    // Add the end date if it is not empty
+    if (endDate) {
+        params.append("end_date", endDate);
+    }
+    const response = await fetch(`/api/analytics/summary/?${params.toString()}`,{credentials: "include"});
 
     if (!response.ok) {
         throw new Error("Unable to load analytics");
