@@ -23,7 +23,8 @@ from .services import(
     close_case, 
     start_task, 
     complete_task,
-    update_task
+    update_task,
+    cancel_task
 )
 
 
@@ -117,5 +118,14 @@ class TaskDetailAPIView(APIView):
         serializer.is_valid(raise_exception=True)
 
         task = update_task(request.user,task_id,serializer.validated_data)
+
+        return Response(TaskSerializer(task).data,status=status.HTTP_200_OK)
+
+class TaskCancelAPIView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request, task_id):
+        task = cancel_task(request.user, task_id)
 
         return Response(TaskSerializer(task).data,status=status.HTTP_200_OK)

@@ -6,7 +6,8 @@ from accounts.permissions  import (
     can_close_case,
     can_start_task,
     can_complete_task,
-    can_update_task
+    can_update_task,
+    can_cancel_task
 )
 from rest_framework.exceptions import PermissionDenied
 from .models import Task, Case
@@ -139,5 +140,21 @@ def update_task(user, task_id, data):
     for field, value in data.items():
         setattr(task, field, value)
         
+    task.save()
+    return task
+
+@transaction.atomic
+def cancel_task(user, task_id):
+
+    task = get_object_or_404(Task, id=task_id)
+    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+
+    if not can_cancel_task(user, task):
+        raise PermissionDenied("You cannot cancel this task.")
+
+    task.status = Task.Status.CANCELLED
+    task.cancelled_at = timezone.now()
+
     task.save()
     return task
