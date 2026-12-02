@@ -45,6 +45,7 @@ export async function getAnalyticsSummary(startDate = "", endDate = "") {
 
     return response.json();
 }
+
 async function fetchDepartmentAnalytics(endpoint) {
     const response = await fetch(endpoint, {
         method: "GET",
