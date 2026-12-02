@@ -10,7 +10,8 @@ from django.views.decorators.http import require_GET
 from django.db.models import Prefetch
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.shortcuts import get_object_or_404
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from rest_framework.exceptions import ValidationError
 from .models import User
 from organizations.models import Department, DepartmentMembership
 from .permissions import IsApprovedUser, can_manage_department, can_view_inactive_staff
@@ -46,12 +47,52 @@ def _staff_details_queryset():
         )
     )
 
+def _save_user(serializer):
+    """
+    Save user information and handle duplicate email conflicts.
+    """
+    try:
+        with transaction.atomic():
+            return serializer.save()
+
+    except IntegrityError as exc:
+        database_error = exc.__cause__
+
+        diagnostics = getattr(
+            database_error,
+            "diag",
+            None,
+        )
+
+        constraint_name = getattr(
+            diagnostics,
+            "constraint_name",
+            None,
+        )
+
+        if (
+            getattr(database_error, "sqlstate", None) == "23505"
+            and constraint_name == "accounts_user_email_key"
+        ):
+            raise ValidationError({
+                "email": [
+                    "A user with this email already exists."
+                ]
+            }) from exc
+
+        raise
 
 @method_decorator(csrf_protect, name="dispatch")
 class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
+        if not isinstance(request.data, dict):
+            return Response(
+                {"error": "Invalid request data."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         email = request.data.get("email")
         password = request.data.get("password")
 
@@ -61,6 +102,7 @@ class LoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
+        email = get_user_model().objects.normalize_email(email.strip())
         authenticated_user = authenticate(
             request,
             email=email,
@@ -152,7 +194,7 @@ class MeView(APIView):
         )
 
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        _save_user(serializer)
 
         user = _staff_details_queryset().get(
             pk=request.user.pk
@@ -172,7 +214,7 @@ class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = serializer.save()
+        user = _save_user(serializer)
         
         return Response(
             data={
@@ -230,6 +272,50 @@ class PendingRegistrationsView(APIView):
             status=status.HTTP_200_OK
         )
 
+def _lock_registration_user(user_id):
+    """
+    Lock the requested department before locking
+    the registration user.
+    """
+    registration = get_object_or_404(
+        User,
+        id=user_id
+    )
+
+    department = None
+
+    if registration.requested_department_id is not None:
+        department = get_object_or_404(
+            Department.objects.select_for_update(),
+            id=registration.requested_department_id
+        )
+
+    user = get_object_or_404(
+        User.objects.select_for_update(),
+        id=user_id,
+        requested_department_id=registration.requested_department_id
+    )
+
+    return user, department
+
+def _lock_managed_departments(user):
+    """
+    Lock departments that grant administrative
+    authority to the requesting user.
+    """
+    department_ids = DepartmentMembership.objects.filter(
+        user=user,
+        role__name="Administrator",
+        department__is_active=True
+    ).values_list("department_id", flat=True)
+
+    return list(
+        Department.objects.select_for_update()
+        .filter(id__in=department_ids)
+        .order_by("id")
+        .values_list("id", flat=True)
+    )
+
 @method_decorator(csrf_protect, name="dispatch")
 class ApproveRegistrationView(APIView):
     """
@@ -267,10 +353,7 @@ class ApproveRegistrationView(APIView):
 
         with transaction.atomic():
 
-            user = get_object_or_404(
-                User.objects.select_for_update(),
-                id=user_id
-            )
+            user, department = _lock_registration_user(user_id)
 
             if not request.user.is_superuser:
 
@@ -311,11 +394,6 @@ class ApproveRegistrationView(APIView):
                     },
                     status=status.HTTP_400_BAD_REQUEST
                 )
-
-            department = get_object_or_404(
-                Department.objects.select_for_update(),
-                id=user.requested_department_id
-            )
 
             if not department.is_active:
                 return Response(
@@ -422,10 +500,7 @@ class RejectRegistrationView(APIView):
 
         with transaction.atomic():
 
-            user = get_object_or_404(
-                User.objects.select_for_update(),
-                id=user_id
-            )
+            user, department = _lock_registration_user(user_id)
 
             if not request.user.is_superuser:
 
@@ -537,7 +612,7 @@ class StaffListView(APIView):
 
     def get(self, request):
         if not can_view_inactive_staff(request.user):
-            users = User.objects.filter(
+            users = _staff_details_queryset().filter(
                 is_active=True,
                 approval_status="approved",
             ).order_by("id")
@@ -605,31 +680,36 @@ class DeactivateStaffView(APIView):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        if not request.user.is_superuser:
+        with transaction.atomic():
 
-            managed_departments = DepartmentMembership.objects.filter(
-                user=request.user,
-                role__name="Administrator",
-                department__is_active=True
-            ).values_list("department_id", flat=True)
+            if not request.user.is_superuser:
 
-            can_deactivate = DepartmentMembership.objects.filter(
-                user_id=user_id,
-                department_id__in=managed_departments
-            ).exists()
-
-            if not can_deactivate:
-                return Response(
-                    data={
-                        "message": (
-                            "You can only deactivate staff belonging "
-                            "to a department you administer."
-                        )
-                    },
-                    status=status.HTTP_403_FORBIDDEN
+                locked_ids = _lock_managed_departments(
+                    request.user
                 )
 
-        with transaction.atomic():
+                managed_departments = DepartmentMembership.objects.filter(
+                    user=request.user,
+                    role__name="Administrator",
+                    department__is_active=True,
+                    department_id__in=locked_ids
+                ).values_list("department_id", flat=True)
+
+                can_deactivate = DepartmentMembership.objects.filter(
+                    user_id=user_id,
+                    department_id__in=managed_departments
+                ).exists()
+
+                if not can_deactivate:
+                    return Response(
+                        data={
+                            "message": (
+                                "You can only deactivate staff belonging "
+                                "to a department you administer."
+                            )
+                        },
+                        status=status.HTTP_403_FORBIDDEN
+                    )
 
             user = get_object_or_404(
                 User.objects.select_for_update(),
@@ -706,23 +786,28 @@ class ActivateStaffView(APIView):
 
     def post(self, request, user_id):
 
-        if not request.user.is_superuser:
+        with transaction.atomic():
 
-            is_administrator = DepartmentMembership.objects.filter(
-                user=request.user,
-                role__name="Administrator",
-                department__is_active=True
-            ).exists()
+            if not request.user.is_superuser:
 
-            if not is_administrator:
-                return Response(
-                    data={
-                        "message": "Administrator access required."
-                    },
-                    status=status.HTTP_403_FORBIDDEN
+                locked_ids = _lock_managed_departments(
+                    request.user
                 )
 
-        with transaction.atomic():
+                is_administrator = DepartmentMembership.objects.filter(
+                    user=request.user,
+                    role__name="Administrator",
+                    department__is_active=True,
+                    department_id__in=locked_ids
+                ).exists()
+
+                if not is_administrator:
+                    return Response(
+                        data={
+                            "message": "Administrator access required."
+                        },
+                        status=status.HTTP_403_FORBIDDEN
+                    )
 
             user = get_object_or_404(
                 User.objects.select_for_update(),

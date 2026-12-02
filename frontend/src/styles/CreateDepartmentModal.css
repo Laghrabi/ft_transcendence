@@ -1,0 +1,237 @@
+/* Modal container */
+
+.create-department-modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+
+    width: min(540px, calc(100% - 32px));
+    max-height: 90vh;
+
+    background-color: #ffffff;
+    color: var(--cf-text);
+
+    border: none;
+    border-radius: 20px;
+
+    overflow-y: auto;
+    box-shadow: 0 16px 48px rgba(46, 50, 48, 0.18);
+}
+
+.create-department-modal::backdrop {
+    background-color: rgba(0, 0, 0, 0.45);
+}
+
+/* Modal header */
+
+.create-department-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+    border-bottom: 1px solid var(--cf-border);
+}
+
+.create-department-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+
+    background-color: #e1ecdf;
+    color: var(--cf-primary);
+    border-radius: 50%;
+}
+
+.create-department-icon .material-symbols-outlined {
+    font-size: 30px;
+}
+
+.create-department-heading {
+    flex: 1;
+}
+
+.create-department-heading h2 {
+    margin: 0;
+    font-size: 21px;
+    color: var(--cf-text);
+}
+
+.create-department-heading p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--cf-muted);
+}
+
+.create-department-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    align-self: flex-start;
+    width: 32px;
+    height: 32px;
+
+    background: transparent;
+    color: var(--cf-muted);
+
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.create-department-close:hover {
+    background-color: var(--cf-surface);
+}
+
+/* Modal body */
+
+.create-department-body {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 24px;
+}
+
+/* Form fields */
+
+.create-department-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.create-department-field label {
+    color: var(--cf-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.create-department-field label span {
+    color: var(--cf-error, #b83230);
+}
+
+.create-department-field input,
+.create-department-field textarea,
+.create-department-field select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px 14px;
+
+    background-color: var(--cf-surface);
+    color: var(--cf-text);
+
+    border: 1px solid var(--cf-border);
+    border-radius: 9px;
+
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.create-department-field input:focus,
+.create-department-field textarea:focus,
+.create-department-field select:focus {
+    outline: 1px solid var(--cf-primary);
+    border-color: var(--cf-primary);
+}
+
+.create-department-field input::placeholder,
+.create-department-field textarea::placeholder {
+    color: var(--cf-muted);
+}
+
+.create-department-field textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.create-department-field select {
+    cursor: pointer;
+}
+
+.create-department-hint {
+    margin: 0;
+    color: var(--cf-muted);
+    font-size: 12px;
+}
+
+/* Information box */
+
+.create-department-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    padding: 16px;
+
+    background-color: #edf2ed;
+    color: var(--cf-primary);
+    border-radius: 10px;
+}
+
+.create-department-info strong {
+    color: var(--cf-text);
+    font-size: 14px;
+}
+
+.create-department-info p {
+    margin: 6px 0 0;
+    color: var(--cf-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Footer */
+
+.create-department-footer {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    padding: 20px 24px;
+    border-top: 1px solid var(--cf-border);
+}
+
+.create-department-cancel,
+.create-department-submit {
+    padding: 12px 20px;
+
+    border: none;
+    border-radius: 10px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.create-department-cancel {
+    background-color: var(--cf-surface);
+    color: var(--cf-text);
+}
+
+.create-department-submit {
+    background-color: var(--cf-primary);
+    color: #ffffff;
+}
+
+.create-department-submit:hover:not(:disabled) {
+    background-color: #3d684a;
+}
+
+.create-department-submit:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.create-department-error {
+    margin: 0;
+    color: var(--cf-error, #b83230);
+    font-size: 13px;
+}
