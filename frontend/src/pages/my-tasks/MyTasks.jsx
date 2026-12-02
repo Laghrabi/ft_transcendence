@@ -1,8 +1,9 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
+import { getMyTasksOverview } from "../../api/workflowAnalytics";
 import "../../styles/Dashboard.css";
 import "../../styles/MyTasks.css";
 
@@ -11,6 +12,29 @@ export default function MyTasks() {
   const [notificationStatus, setNotificationStatus] = useState("loading");
   const [notificationRetry, setNotificationRetry] = useState(0);
   const [readStatus, setReadStatus] = useState({});
+
+  const [stats, setStats] = useState(null);
+  const [statsMessage, setStatsMessage] = useState("Loading statistics…");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadStats() {
+      try {
+        const data = await getMyTasksOverview({ signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setStats(data);
+          setStatsMessage("");
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setStatsMessage(error.message);
+        }
+      }
+    }
+    loadStats();
+    return () => controller.abort();
+  }, []);
 
   const notificationButton = useRef(null);
 
@@ -47,24 +71,24 @@ export default function MyTasks() {
               label="DUE TODAY"
               icon="schedule"
               color="green"
-              value="—"
-              description="Tasks scheduled"
+              value={stats?.due_today ?? "—"}
+              description={statsMessage || "Tasks scheduled"}
             />
 
             <StatCard
               label="IN PROGRESS"
               icon="autorenew"
               color="beige"
-              value="—"
-              description="Actively executing"
+              value={stats?.in_progress ?? "—"}
+              description={statsMessage || "Actively executing"}
             />
 
             <StatCard
               label="BLOCKED TASKS"
               icon="error_outline"
               color="amber"
-              value="—"
-              description="Dependency pause"
+              value={stats?.blocked_tasks ?? "—"}
+              description={statsMessage || "Dependency pause"}
               warning
             />
 
@@ -72,8 +96,8 @@ export default function MyTasks() {
               label="COMPLETED TODAY"
               icon="task_alt"
               color="green"
-              value="—"
-              description="Tasks completed"
+              value={stats?.completed_today ?? "—"}
+              description={statsMessage || "Tasks completed"}
             />
           </section>
 
