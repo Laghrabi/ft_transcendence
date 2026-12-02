@@ -227,12 +227,6 @@
   color: #8a8d85;
 }
 
-.create-task-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.3fr);
-  gap: 14px;
-}
-
 .create-timeline {
   display: flex;
   align-items: center;
@@ -483,124 +477,6 @@
   background: #dc4141;
 }
 
-.create-pdf-preview {
-  background: #ffffff;
-  border: 1px solid #ece9e3;
-  border-radius: 18px;
-  padding: 20px;
-}
-
-.create-pdf-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.create-pdf-heading .create-preview-title {
-  margin: 0;
-}
-
-.create-preview-badge {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  background: #eaf3eb;
-  color: #347d54;
-  border-radius: 20px;
-  padding: 5px 10px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.create-preview-badge .material-symbols-outlined {
-  font-size: 15px;
-}
-
-.create-pdf-paper {
-  background: #ffffff;
-  border: 1px solid #ece9e3;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 4px 12px rgba(46, 50, 48, 0.08);
-}
-
-.create-pdf-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.create-pdf-logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: #347d54;
-  color: #ffffff;
-}
-
-.create-pdf-logo .material-symbols-outlined {
-  font-size: 18px;
-}
-
-.create-pdf-brand strong {
-  font-family: "Literata", serif;
-  font-size: 16px;
-  color: #2e3230;
-}
-
-.create-pdf-paper h3 {
-  font-family: "Literata", serif;
-  font-size: 15px;
-  font-weight: 700;
-  color: #2e3230;
-  margin: 0 0 12px;
-}
-
-.create-pdf-details {
-  margin-bottom: 18px;
-}
-
-.create-pdf-details p {
-  font-size: 11px;
-  color: #6b6358;
-  line-height: 1.8;
-  margin: 0;
-}
-
-.create-pdf-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 10px;
-  text-align: left;
-}
-
-.create-pdf-table th {
-  background: #f4f1eb;
-  color: #2e3230;
-  padding: 8px 6px;
-  font-weight: 700;
-}
-
-.create-pdf-table td {
-  color: #74796e;
-  padding: 8px 6px;
-  border-bottom: 1px solid #ece9e3;
-  vertical-align: top;
-  line-height: 1.5;
-}
-
-.create-pdf-table small {
-  display: block;
-  font-size: 9px;
-  margin-top: 4px;
-}
-
 .create-actions {
   display: flex;
   align-items: stretch;
@@ -609,7 +485,6 @@
 }
 
 .create-cancel,
-.create-pdf-button,
 .create-submit {
   display: flex;
   align-items: center;
@@ -635,14 +510,6 @@
   background: #eae6de;
 }
 
-.create-pdf-button {
-  flex: 1;
-  background: #ffffff;
-  border: 1px solid #dddcd6;
-  color: #2e3230;
-  cursor: pointer;
-}
-
 .create-submit {
   flex: 1.4;
   background: #347d54;
@@ -659,21 +526,12 @@
   font-size: 19px;
 }
 
-.create-submit:disabled,
-.create-pdf-button:disabled {
+.create-submit:disabled {
   opacity: 0.65;
   cursor: not-allowed;
 }
 
 @media (max-width: 1250px) {
-  .create-task-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .create-task-fields .create-field:last-child {
-    grid-column: 1 / -1;
-  }
-
   .create-blueprint .create-section-heading {
     flex-wrap: wrap;
   }
@@ -687,14 +545,6 @@
   .create-layout {
     grid-template-columns: 1fr;
   }
-
-  .create-task-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .create-task-fields .create-field:last-child {
-    grid-column: auto;
-  }
 }
 
 @media (max-width: 650px) {
@@ -707,8 +557,7 @@
     align-items: flex-start;
   }
 
-  .create-fields,
-  .create-task-fields {
+  .create-fields {
     grid-template-columns: 1fr;
   }
 
@@ -739,7 +588,6 @@
   }
 
   .create-cancel,
-  .create-pdf-button,
   .create-submit {
     width: 100%;
   }

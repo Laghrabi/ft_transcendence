@@ -1,9 +1,10 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
+import { getDepartments } from "../../api/auth";
 import "../../styles/Dashboard.css";
 import "../../styles/CasesList.css";
 
@@ -14,6 +15,33 @@ export default function CasesList() {
   const [readStatus, setReadStatus] = useState({});
 
   const notificationButton = useRef(null);
+
+  const [departments, setDepartments] = useState();
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadDepartments() {
+      try {
+        const data = await getDepartments();
+        if (!Array.isArray(data)) throw new Error("Invalid department list");
+
+        if (active) setDepartments(data);
+      } catch {
+        if (active) setDepartments(null);
+      }
+    }
+
+    loadDepartments();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  let departmentMessage = "All Departments";
+  if (departments === undefined) departmentMessage = "Loading departments…";
+  else if (departments === null) departmentMessage = "Departments unavailable";
+  else if (!departments.length) departmentMessage = "No departments available";
 
   function retryNotifications() {
     setNotificationStatus("loading");
@@ -45,15 +73,23 @@ export default function CasesList() {
             aria-label="Case statistics"
           >
             <StatCard
-              label="ACTIVE PIPELINES"
-              icon="monitor_heart"
+              label="CASES CREATED TODAY"
+              icon="add_circle"
               color="green"
               value="—"
               description="Data unavailable"
             />
 
             <StatCard
-              label="BLOCKED HANDOFFS"
+              label="OPEN CASES"
+              icon="folder_open"
+              color="beige"
+              value="—"
+              description="Data unavailable"
+            />
+
+            <StatCard
+              label="BLOCKED CASES"
               icon="warning"
               color="amber"
               value="—"
@@ -62,16 +98,8 @@ export default function CasesList() {
             />
 
             <StatCard
-              label="AVG. ESCORT TIME"
-              icon="schedule"
-              color="beige"
-              value="—"
-              description="Data unavailable"
-            />
-
-            <StatCard
-              label="HANDOFFS TODAY"
-              icon="fact_check"
+              label="CLOSED CASES"
+              icon="task_alt"
               color="green"
               value="—"
               description="Data unavailable"
@@ -185,9 +213,12 @@ export default function CasesList() {
                 <select
                   key={label}
                   aria-label={`Filter by ${label.toLowerCase()}`}
-                  disabled
+                  disabled={label !== "Departments" || !departments?.length}
                 >
-                  <option>All {label}</option>
+                  <option value="">{label === "Departments" ? departmentMessage : `All ${label}`}</option>
+                  {label === "Departments" && departments?.map((department) => (
+                    <option key={department.id} value={department.id}>{department.name}</option>
+                  ))}
                 </select>
               ))}
             </div>
@@ -318,36 +349,6 @@ export default function CasesList() {
                   Next ›
                 </button>
               </div>
-            </div>
-          </section>
-
-          <section className="cases-info">
-            <span
-              className="material-symbols-outlined"
-              aria-hidden="true"
-            >
-              info
-            </span>
-
-            <div>
-              <strong>
-                Looking for past discharge logs or non-active ward runs?
-              </strong>
-
-              <p>
-                Archive access will be available when
-                supported by the backend.
-              </p>
-            </div>
-
-            <div className="cases-actions">
-              <button type="button" disabled>
-                Export Shift CSV
-              </button>
-
-              <button type="button" disabled>
-                View Protocol Guide
-              </button>
             </div>
           </section>
         </main>

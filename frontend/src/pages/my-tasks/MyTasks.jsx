@@ -52,15 +52,6 @@ export default function MyTasks() {
             />
 
             <StatCard
-              label="URGENT / FAST TRACK"
-              icon="priority_high"
-              color="amber"
-              value="—"
-              description="Critical handoffs"
-              warning
-            />
-
-            <StatCard
               label="IN PROGRESS"
               icon="autorenew"
               color="beige"
@@ -69,19 +60,20 @@ export default function MyTasks() {
             />
 
             <StatCard
-              label="BLOCKED"
+              label="BLOCKED TASKS"
               icon="error_outline"
               color="amber"
               value="—"
               description="Dependency pause"
+              warning
             />
 
             <StatCard
-              label="RESOLVED TODAY"
+              label="COMPLETED TODAY"
               icon="task_alt"
               color="green"
               value="—"
-              description="Handoffs finalized"
+              description="Tasks completed"
             />
           </section>
 

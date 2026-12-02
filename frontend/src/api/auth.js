@@ -123,3 +123,12 @@ export async function getRoles() {
 export function logoutUser() {
     return postAuth("/api/auth/logout/", {});
 }
+
+export async function getDepartmentMemberships(departmentId) {
+  const query = new URLSearchParams({ department_id: departmentId });
+  const response = await authFetch(`/api/auth/memberships/?${query}`, {
+    credentials: "include",
+  });
+
+  return readResponse(response);
+}
