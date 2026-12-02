@@ -4,7 +4,7 @@ import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
-import { getDashboardStats } from "../../api/analytics";
+import { getDashboardStats } from "../../api/workflowAnalytics";
 import "../../styles/Dashboard.css";
 
 function formatDeadline(value) {
