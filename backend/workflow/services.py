@@ -5,7 +5,8 @@ from accounts.permissions  import (
     can_manage_department, 
     can_close_case,
     can_start_task,
-    can_complete_task
+    can_complete_task,
+    can_update_task
 )
 from rest_framework.exceptions import PermissionDenied
 from .models import Task, Case
@@ -122,5 +123,21 @@ def complete_task(user, task_id):
     task.status = Task.Status.COMPLETED
     task.completed_at = timezone.now()
 
+    task.save()
+    return task
+
+@transaction.atomic
+def update_task(user, task_id, data):
+
+    task = get_object_or_404(Task, id=task_id)
+    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+
+    if not can_update_task(user, task):
+        raise PermissionDenied("You cannot update this task.")
+    
+    for field, value in data.items():
+        setattr(task, field, value)
+        
     task.save()
     return task

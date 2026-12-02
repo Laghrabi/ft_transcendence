@@ -5,12 +5,26 @@ from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 
 from accounts.permissions import IsApprovedUser, can_view_case
-from .serializers import CaseCreateSerializer, CaseDetailSerializer, CaseSerializer, TaskCreateSerializer, TaskSerializer
+from .serializers import (
+     CaseCreateSerializer, 
+     CaseDetailSerializer, 
+     CaseSerializer, 
+     TaskCreateSerializer, 
+     TaskSerializer,
+    TaskUpdateSerializer
+)
+
 from .services import create_case, create_task
 from .models import Case, Task
 from django.shortcuts import get_object_or_404
 from .serializers import CaseUpdateSerializer
-from .services import update_case, close_case, start_task, complete_task
+from .services import( 
+    update_case, 
+    close_case, 
+    start_task, 
+    complete_task,
+    update_task
+)
 
 
 class CaseListCreateAPIView(APIView):
@@ -48,21 +62,6 @@ class CaseDetailAPIView(APIView):
 
         return Response(CaseDetailSerializer(case).data, status=status.HTTP_200_OK)
 
-class TaskListCreateAPIView(APIView):
-    permission_classes = [IsAuthenticated, IsApprovedUser]
-
-    def post(self, request):
-        serializer = TaskCreateSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        task = create_task(request.user, serializer.validated_data)
-        return Response(TaskSerializer(task).data, status=status.HTTP_201_CREATED)
-    
-    def get(self, request):
-        tasks = Task.objects.filter(current_assignee=request.user)
-        serializer = TaskSerializer(tasks, many=True)
-
-        return Response(serializer.data, status=status.HTTP_200_OK)
 
 class CaseCloseAPIView(APIView):
 
@@ -88,5 +87,35 @@ class TaskCompleteAPIView(APIView):
 
     def post(self, request, task_id):
         task = complete_task(request.user, task_id)
+
+        return Response(TaskSerializer(task).data,status=status.HTTP_200_OK)
+    
+
+class TaskListCreateAPIView(APIView):
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request):
+        serializer = TaskCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        task = create_task(request.user, serializer.validated_data)
+        return Response(TaskSerializer(task).data, status=status.HTTP_201_CREATED)
+    
+    def get(self, request):
+        tasks = Task.objects.filter(current_assignee=request.user)
+        serializer = TaskSerializer(tasks, many=True)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+class TaskDetailAPIView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def patch(self, request, task_id):
+        serializer = TaskUpdateSerializer(data=request.data,partial=True)
+
+        serializer.is_valid(raise_exception=True)
+
+        task = update_task(request.user,task_id,serializer.validated_data)
 
         return Response(TaskSerializer(task).data,status=status.HTTP_200_OK)
