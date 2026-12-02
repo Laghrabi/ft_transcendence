@@ -141,4 +141,7 @@ class TaskReassignSerializer(serializers.ModelSerializer):
             "current_assignee",
             "assigned_department",
         ]       
-        
+        extra_kwargs = {
+            "current_assignee": {"required": True},
+            "assigned_department": {"required": False},
+        }

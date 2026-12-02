@@ -7,7 +7,8 @@ from accounts.permissions  import (
     can_start_task,
     can_complete_task,
     can_update_task,
-    can_cancel_task
+    can_cancel_task,
+    can_reassign_task
 )
 from rest_framework.exceptions import PermissionDenied
 from .models import Task, Case
@@ -158,3 +159,30 @@ def cancel_task(user, task_id):
 
     task.save()
     return task
+
+@transaction.atomic
+def reassign_task(user, task_id, data):
+
+    task = get_object_or_404(Task, id=task_id)
+
+    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+
+    new_assignee = data["current_assignee"]
+    new_department = data.get("assigned_department", task.assigned_department)
+
+    if not can_reassign_task(user, task, new_assignee, new_department):
+        raise PermissionDenied("You cannot reassign this task.")
+
+    task.current_assignee = new_assignee
+    task.assigned_department = new_department
+
+    task.save()
+
+    if new_assignee != user:
+        handle_event(event_type="task.reassigned",recipient=new_assignee,task_id=task.id,case_id=task.case_id)
+
+    return task
+
+
+
