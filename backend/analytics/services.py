@@ -242,7 +242,7 @@ def get_attention_tasks(tasks):
     ))
 
 def get_assigned_tasks(user, tasks):
-    tasks = tasks.filter(original_assigner=user)
+    tasks = tasks.filter(original_assigner=user, status__in=Task.ACTIVE_STATUSES)
     tasks = tasks.order_by("-created_at")[:5]
     
     return list(tasks.values(
