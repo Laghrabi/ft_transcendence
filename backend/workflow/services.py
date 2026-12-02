@@ -1,4 +1,4 @@
-from accounts.permissions  import can_create_task 
+from accounts.permissions  import can_create_task , can_create_case
 from rest_framework.exceptions import PermissionDenied
 from .models import Task, Case
 from django.db import transaction
@@ -29,5 +29,24 @@ def create_task(user, data):
     return created_task
 
 
-
-
+@transaction.atomic
+def create_case(user, data):
+    if not can_create_case(user, data["lead_department"]):
+        raise PermissionDenied("You cannot create a case in this department.")
+    first_task_data = data["first_task"].copy()
+    created_case = Case.objects.create(
+        patient_full_name=data["patient_full_name"],
+        date_of_birth=data["date_of_birth"],
+        cni=data["cni"],
+        gender=data["gender"],
+        title=data["title"],
+        initial_note=data.get("initial_note", ""),
+        priority=data.get("priority", "medium"),
+        lead_department=data["lead_department"],
+        created_by=user,
+        status=Case.Status.OPEN,
+    )
+    first_task_data["case"] = created_case
+    create_task(user, first_task_data)
+    return created_case
+    

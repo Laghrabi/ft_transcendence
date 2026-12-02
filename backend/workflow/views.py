@@ -1,1 +1,39 @@
-# ALL business rules, transitions, locks, & teammate
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
+from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
+
+from accounts.permissions import IsApprovedUser, can_view_case
+from .serializers import CaseCreateSerializer, CaseDetailSerializer, CaseSerializer
+from .services import create_case
+from .models import Case, Task
+from django.shortcuts import get_object_or_404
+
+
+
+class CaseListCreateAPIView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request):
+        serializer = CaseCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        case = create_case(request.user, serializer.validated_data)
+        return Response(CaseDetailSerializer(case).data, status=status.HTTP_201_CREATED)
+    def get(self, request):
+         cases = Case.objects.all()
+         serializer = CaseSerializer(cases, many=True)
+
+         return Response(serializer.data, status=status.HTTP_200_OK)
+
+class CaseDetailAPIView(APIView):
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def get(self, request, case_id):
+        case = get_object_or_404(Case, id=case_id)
+        if not can_view_case(request.user, case):
+            raise PermissionDenied("You cannot view this case.")
+        serializer = CaseDetailSerializer(case)
+        return Response(serializer.data, status=status.HTTP_200_OK)
