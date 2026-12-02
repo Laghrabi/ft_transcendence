@@ -5,8 +5,8 @@ from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 
 from accounts.permissions import IsApprovedUser, can_view_case
-from .serializers import CaseCreateSerializer, CaseDetailSerializer, CaseSerializer
-from .services import create_case
+from .serializers import CaseCreateSerializer, CaseDetailSerializer, CaseSerializer, TaskCreateSerializer, TaskSerializer
+from .services import create_case, create_task
 from .models import Case, Task
 from django.shortcuts import get_object_or_404
 
@@ -36,4 +36,21 @@ class CaseDetailAPIView(APIView):
         if not can_view_case(request.user, case):
             raise PermissionDenied("You cannot view this case.")
         serializer = CaseDetailSerializer(case)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class TaskListCreateAPIView(APIView):
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request):
+        serializer = TaskCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        task = create_task(request.user, serializer.validated_data)
+        return Response(TaskSerializer(task).data, status=status.HTTP_201_CREATED)
+    
+    def get(self, request):
+        tasks = Task.objects.filter(current_assignee=request.user)
+        serializer = TaskSerializer(tasks, many=True)
+
         return Response(serializer.data, status=status.HTTP_200_OK)
