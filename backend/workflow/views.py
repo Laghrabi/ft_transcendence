@@ -10,7 +10,7 @@ from .services import create_case, create_task
 from .models import Case, Task
 from django.shortcuts import get_object_or_404
 from .serializers import CaseUpdateSerializer
-from .services import update_case
+from .services import update_case, close_case, start_task, complete_task
 
 
 class CaseListCreateAPIView(APIView):
@@ -63,3 +63,30 @@ class TaskListCreateAPIView(APIView):
         serializer = TaskSerializer(tasks, many=True)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+class CaseCloseAPIView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request, case_id):
+       case = close_case(request.user, case_id)
+       return Response(CaseDetailSerializer(case).data, status=status.HTTP_200_OK)
+
+
+class TaskStartAPIView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request, task_id):
+        task = start_task(request.user, task_id)
+        return Response( TaskSerializer(task).data, status=status.HTTP_200_OK)
+
+
+class TaskCompleteAPIView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request, task_id):
+        task = complete_task(request.user, task_id)
+
+        return Response(TaskSerializer(task).data,status=status.HTTP_200_OK)

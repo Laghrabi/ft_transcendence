@@ -1,9 +1,19 @@
-from accounts.permissions  import can_create_task , can_create_case, can_update_case, can_manage_department
+from accounts.permissions  import (
+    can_create_task , 
+    can_create_case, 
+    can_update_case, 
+    can_manage_department, 
+    can_close_case,
+    can_start_task,
+    can_complete_task
+)
 from rest_framework.exceptions import PermissionDenied
 from .models import Task, Case
 from django.db import transaction
 from collaboration.services.events import handle_event
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
+
 
 
 @transaction.atomic
@@ -67,3 +77,50 @@ def update_case(user, case_id, data):
         
     case.save()
     return case
+
+@transaction.atomic
+def close_case(user, case_id):
+
+    case = get_object_or_404(Case.objects.select_for_update(),id=case_id)
+
+    if not can_close_case(user, case):
+        raise PermissionDenied("You cannot close the case.")
+    case.status = Case.Status.CLOSED
+    case.closed_by = user
+    case.completed_at = timezone.now()
+
+    case.save()
+    return case
+
+@transaction.atomic
+def start_task(user, task_id):
+
+    task = get_object_or_404(Task, id=task_id)
+    case = get_object_or_404(Case.objects.select_for_update(), id=task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(), id=task_id, case=case)
+
+    if not can_start_task(user, task):
+        raise PermissionDenied("You cannot start the task.")
+    
+    task.status = Task.Status.IN_PROGRESS
+    task.started_at = timezone.now()
+
+    task.save()
+    return task
+
+
+@transaction.atomic
+def complete_task(user, task_id):
+
+    task = get_object_or_404(Task, id=task_id)
+    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+
+    if not can_complete_task(user, task):
+        raise PermissionDenied("You cannot complete this task.")
+
+    task.status = Task.Status.COMPLETED
+    task.completed_at = timezone.now()
+
+    task.save()
+    return task
