@@ -132,10 +132,6 @@ export default function CasesList() {
 
           <section className="cases-heading">
             <div>
-              <span className="cases-eyebrow">
-                Cross-Ward Routing
-              </span>
-
               <h1>Cases &amp; Workflows</h1>
 
               <p>
@@ -145,20 +141,6 @@ export default function CasesList() {
             </div>
 
             <div className="cases-actions">
-              <button
-                type="button"
-                className="cf-button cf-button-muted"
-                disabled
-              >
-                <span
-                  className="material-symbols-outlined"
-                  aria-hidden="true"
-                >
-                  tune
-                </span>
-                Batch Actions
-              </button>
-
               <Link
                 to="/cases/new"
                 className="cf-button cf-button-primary"
@@ -173,39 +155,6 @@ export default function CasesList() {
               </Link>
             </div>
           </section>
-
-          <div className="cases-segments">
-            <div
-              className="cases-tabs"
-              aria-label="Case categories"
-            >
-              <button
-                type="button"
-                className="cases-tab-active"
-                disabled
-              >
-                Active Cases <span>—</span>
-              </button>
-
-              <button type="button" disabled>
-                Blocked / Delayed <span>—</span>
-              </button>
-
-              <button type="button" disabled>
-                Completed <span>—</span>
-              </button>
-
-              <button type="button" disabled>
-                Archived
-              </button>
-            </div>
-
-            <div className="cases-legend">
-              <span>Normal Velocity</span>
-              <span>Pending Handshake</span>
-              <span>Bottleneck SLA</span>
-            </div>
-          </div>
 
           <section
             className="cases-filters"
@@ -229,7 +178,6 @@ export default function CasesList() {
               </div>
 
               {[
-                "Types",
                 "Departments",
                 "Statuses",
                 "Priorities",
@@ -249,37 +197,9 @@ export default function CasesList() {
 
             <div className="cases-filter-footer">
               <div className="cases-filter-summary">
-                <strong>ACTIVE:</strong>
-
-                <span className="cases-filter-tag">
-                  Type: All
-                </span>
-
-                <span className="cases-filter-tag">
-                  Priority: All
-                </span>
-
                 <span className="cases-filter-count">
                   Results unavailable
                 </span>
-              </div>
-
-              <div className="cases-actions">
-                <button
-                  type="button"
-                  className="cases-reset"
-                  disabled
-                >
-                  Reset Filters
-                </button>
-
-                <button
-                  type="button"
-                  className="cases-apply"
-                  disabled
-                >
-                  Apply Filters
-                </button>
               </div>
             </div>
           </section>
@@ -302,7 +222,6 @@ export default function CasesList() {
                       "Coordinator / Lead",
                       "Status",
                       "Priority",
-                      "Waiting Time",
                       "Actions",
                     ].map((heading) => (
                       <th key={heading} scope="col">
@@ -315,7 +234,7 @@ export default function CasesList() {
                 <tbody>
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={5}
                       className="cases-unavailable"
                     >
                       <span
@@ -340,20 +259,6 @@ export default function CasesList() {
             <div className="cases-pagination">
               <div className="cases-pagination-info">
                 <span>Case count unavailable</span>
-
-                <span className="cases-pagination-divider">
-                  •
-                </span>
-
-                <label>
-                  Rows per page:
-
-                  <select disabled defaultValue="7">
-                    <option>7</option>
-                    <option>15</option>
-                    <option>30</option>
-                  </select>
-                </label>
               </div>
 
               <div className="cases-pagination-buttons">
