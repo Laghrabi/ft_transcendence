@@ -9,7 +9,6 @@ export default function Topbar({ children, onProfileLoaded }) {
 
   useEffect(() => {
     let active = true;
-
     async function loadProfile() {
       try {
         const user = await getCurrentUser();
@@ -28,7 +27,6 @@ export default function Topbar({ children, onProfileLoaded }) {
         }
       }
     }
-
     loadProfile();
     return () => {
       active = false;

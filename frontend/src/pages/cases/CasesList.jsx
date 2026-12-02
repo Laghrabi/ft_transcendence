@@ -5,6 +5,7 @@ import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
 import { getDepartments } from "../../api/auth";
+import { getCasesOverview } from "../../api/workflowAnalytics";
 import "../../styles/Dashboard.css";
 import "../../styles/CasesList.css";
 
@@ -13,6 +14,29 @@ export default function CasesList() {
   const [notificationStatus, setNotificationStatus] = useState("loading");
   const [notificationRetry, setNotificationRetry] = useState(0);
   const [readStatus, setReadStatus] = useState({});
+
+  const [stats, setStats] = useState(null);
+  const [statsMessage, setStatsMessage] = useState("Loading statistics…");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadStats() {
+      try {
+        const data = await getCasesOverview({ signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setStats(data);
+          setStatsMessage("");
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setStatsMessage(error.message);
+        }
+      }
+    }
+    loadStats();
+    return () => controller.abort();
+  }, []);
 
   const notificationButton = useRef(null);
 
@@ -76,24 +100,24 @@ export default function CasesList() {
               label="CASES CREATED TODAY"
               icon="add_circle"
               color="green"
-              value="—"
-              description="Data unavailable"
+              value={stats?.cases_created_today ?? "—"}
+              description={statsMessage}
             />
 
             <StatCard
               label="OPEN CASES"
               icon="folder_open"
               color="beige"
-              value="—"
-              description="Data unavailable"
+              value={stats?.open_cases ?? "—"}
+              description={statsMessage}
             />
 
             <StatCard
               label="BLOCKED CASES"
               icon="warning"
               color="amber"
-              value="—"
-              description="Data unavailable"
+              value={stats?.blocked_cases ?? "—"}
+              description={statsMessage}
               warning
             />
 
@@ -101,8 +125,8 @@ export default function CasesList() {
               label="CLOSED CASES"
               icon="task_alt"
               color="green"
-              value="—"
-              description="Data unavailable"
+              value={stats?.closed_cases ?? "—"}
+              description={statsMessage}
             />
           </section>
 
