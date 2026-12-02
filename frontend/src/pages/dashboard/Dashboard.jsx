@@ -11,7 +11,6 @@ function formatDeadline(value) {
   if (typeof value !== "string" || !value.trim()) {
     return "Deadline unavailable";
   }
-
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return "Deadline unavailable";
@@ -48,7 +47,6 @@ export default function Dashboard() {
         }
       }
     }
-
     loadStats();
     return () => controller.abort();
   }, []);
