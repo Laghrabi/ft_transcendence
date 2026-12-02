@@ -22,17 +22,10 @@ export default function CreateCase() {
   const [notificationRetry, setNotificationRetry] = useState(0);
   const [readStatus, setReadStatus] = useState({});
   const notificationButton = useRef(null);
-  const [caseTitle, setCaseTitle] = useState("");
-  const [casePriority, setCasePriority] = useState("medium");
-  const [patientName, setPatientName] = useState("");
-  const [patientIdCardNumber, setPatientIdCardNumber] = useState("");
-  const [patientGender, setPatientGender] = useState("");
-
   const [profile, setProfile] = useState();
   const [taskDepartments, setTaskDepartments] = useState();
   const [memberships, setMemberships] = useState();
   const [taskDepartmentId, setTaskDepartmentId] = useState("");
-  const [role, setRole] = useState("");
   const [staffId, setStaffId] = useState("");
 
   useEffect(() => {
@@ -83,13 +76,8 @@ export default function CreateCase() {
     (membership) => membership.department_is_active && workflowRoles.includes(membership.role_name)
   ) ?? [];
   const staffMembers = memberships?.filter(
-    (membership) => membership.is_active && membership.role_name === role
+    (membership) => membership.is_active && workflowRoles.includes(membership.role_name)
   ) ?? [];
-
-  const selectedStaff = staffMembers.find(
-    (membership) => String(membership.user) === staffId
-  );
-  const creatorName = profile?.name ?? (profile === null ? "Profile unavailable" : "Loading profile…");
 
   let taskDepartmentMessage = "Select task department";
   if (taskDepartments === undefined) taskDepartmentMessage = "Loading task departments…";
@@ -97,19 +85,14 @@ export default function CreateCase() {
   else if (!taskDepartments.length) taskDepartmentMessage = "No departments accepting tasks";
 
   let staffMessage = "Select staff member";
-  if (!taskDepartmentId || !role) staffMessage = "Select a task department and role";
+  if (!taskDepartmentId) staffMessage = "Select a task department first";
   else if (memberships === undefined) staffMessage = "Loading staff members…";
   else if (memberships === null) staffMessage = "Staff members unavailable";
-  else if (!staffMembers.length) staffMessage = "No active staff for this role";
+  else if (!staffMembers.length) staffMessage = "No eligible staff in this department";
 
   function changeTaskDepartment(event) {
     setTaskDepartmentId(event.target.value);
     setMemberships(undefined);
-    setStaffId("");
-  }
-
-  function changeRole(event) {
-    setRole(event.target.value);
     setStaffId("");
   }
 
@@ -157,16 +140,6 @@ export default function CreateCase() {
                 Create a new case manually by entering the initial
                 information and assigning the first task.
               </p>
-
-              <div className="create-protocol">
-                <span className="material-symbols-outlined">
-                  health_and_safety
-                </span>
-                <div>
-                  <span>Standard Care Protocol</span>
-                  <small>v4.8</small>
-                </div>
-              </div>
             </div>
           </header>
 
@@ -174,342 +147,184 @@ export default function CreateCase() {
             className="create-layout"
             onSubmit={(event) => event.preventDefault()}
           >
-            <div className="create-left">
-              <section className="create-section">
-                <div className="create-section-heading">
-                  <h2>
-                    <span className="create-number">1</span>
-                    Case Information
-                  </h2>
-                </div>
-
-                <p className="create-description">
-                  Enter the patient and case details.
-                </p>
-
-                <div className="create-fields">
-                  <label className="create-field">
-                    <span>
-                      Patient Full Name <b>*</b>
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="Enter patient full name"
-                      value={patientName}
-                      onChange={(event) => setPatientName(event.target.value)}
-                      required
-                    />
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Patient ID Card Number <b>*</b>
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="Enter patient ID card number"
-                      value={patientIdCardNumber}
-                      onChange={(event) => setPatientIdCardNumber(event.target.value)}
-                      required
-                    />
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Gender <b>*</b>
-                    </span>
-                    <select
-                      value={patientGender}
-                      onChange={(event) => setPatientGender(event.target.value)}
-                      required
-                    >
-                      <option value="" disabled>
-                        Select gender
-                      </option>
-                      <option>Male</option>
-                      <option>Female</option>
-                      <option>Other</option>
-                    </select>
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Case Title <b>*</b>
-                    </span>
-                    <input
-                      type="text"
-                      name="title"
-                      placeholder="Enter case title"
-                      maxLength={200}
-                      value={caseTitle}
-                      onChange={(event) => setCaseTitle(event.target.value)}
-                      required
-                    />
-                  </label>
-
-                  <label className="create-field create-full-width">
-                    <span>
-                      Priority <b>*</b>
-                    </span>
-                    <select
-                      name="priority"
-                      value={casePriority}
-                      onChange={(event) => setCasePriority(event.target.value)}
-                      required
-                    >
-                      {Object.entries(casePriorities).map(([value, label]) => (
-                        <option key={value} value={value}>{label}</option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              </section>
-
-              <section className="create-section">
-                <div className="create-section-heading">
-                  <h2>
-                    <span className="create-number">2</span>
-                    Create First Task
-                  </h2>
-                </div>
-
-                <p className="create-description">
-                  Assign the first task to the appropriate staff member.
-                  Additional tasks can be added later.
-                </p>
-
-                <div className="create-fields">
-                  <label className="create-field">
-                    <span>
-                      Task Title <b>*</b>
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="e.g. Initial Assessment"
-                      maxLength={200}
-                      required
-                    />
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Assign To <b>*</b>
-                    </span>
-                    <select value={role} onChange={changeRole} required>
-                      <option value="" disabled>
-                        Select role
-                      </option>
-                      {workflowRoles.map((roleName) => (
-                        <option key={roleName} value={roleName}>{roleName}</option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="create-field create-full-width">
-                    <span>
-                      Select Staff Member <b>*</b>
-                    </span>
-                    <select
-                      name="current_assignee"
-                      value={staffId}
-                      onChange={(event) => setStaffId(event.target.value)}
-                      required
-                      disabled={!staffMembers.length}
-                    >
-                      <option value="" disabled>{staffMessage}</option>
-                      {staffMembers.map((membership) => (
-                        <option key={membership.user} value={membership.user}>
-                          {membership.user_name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Task Department <b>*</b>
-                    </span>
-                    <select
-                      name="assigned_department"
-                      value={taskDepartmentId}
-                      onChange={changeTaskDepartment}
-                      required
-                      disabled={!taskDepartments?.length}
-                    >
-                      <option value="" disabled>{taskDepartmentMessage}</option>
-                      {taskDepartments?.map((department) => (
-                        <option key={department.id} value={department.id}>{department.name}</option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="create-field">
-                    <span>
-                      Expected Completion <b>*</b>
-                    </span>
-                    <input type="datetime-local" required />
-                  </label>
-
-                  <label className="create-field create-full-width">
-                    <span>Task Instructions</span>
-                    <textarea
-                      placeholder="Enter instructions for the assigned staff member..."
-                      maxLength={500}
-                      rows={4}
-                    />
-                    <small className="create-character-limit">
-                      Maximum 500 characters
-                    </small>
-                  </label>
-                </div>
-              </section>
-
-              <section className="create-section">
-                <div className="create-section-heading">
-                  <h2>
-                    <span className="create-number">3</span>
-                    Workflow Timeline
-                  </h2>
-                </div>
-
-                <p className="create-description">
-                  Additional tasks will be added here as the case progresses.
-                </p>
-
-                <div className="create-timeline">
-                  <div className="create-timeline-number">1</div>
-
-                  <div className="create-timeline-task">
-                    <div className="create-timeline-icon">
-                      <span className="material-symbols-outlined">
-                        person
-                      </span>
-                    </div>
-
-                    <div className="create-timeline-content">
-                      <h3>Initial Task</h3>
-                      <p>{selectedStaff?.user_name ?? "Staff member not selected"}</p>
-                    </div>
-
-                    <span className="create-pending">
-                      Pending
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              <div className="create-actions">
-                <Link className="create-cancel" to="/cases">
-                  Cancel
-                </Link>
-
-                <button
-                  className="create-submit"
-                  type="submit"
-                  disabled
-                >
-                  Create & Launch Case
-                  <span className="material-symbols-outlined">
-                    arrow_forward
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <aside className="create-right">
-              <section className="create-blueprint">
-                <div className="create-section-heading">
-                  <h2>
-                    <span className="material-symbols-outlined">
-                      account_tree
-                    </span>
-                    Execution Blueprint
-                  </h2>
-
-                  <span className="create-tag">
-                    Manual Entry
-                  </span>
-                </div>
-
-                <div className="create-blueprint-info">
-                  <span className="material-symbols-outlined">
-                    schema
-                  </span>
-
-                  <div>
-                    <h3>1 initial task</h3>
-                    <p>
-                      You can add more tasks as the case progresses.
-                    </p>
-                  </div>
-                </div>
-              </section>
-
-              <section className="create-preview">
-                <h2 className="create-preview-title">
-                  Case Preview
+            <section className="create-section">
+              <div className="create-section-heading">
+                <h2>
+                  <span className="create-number">1</span>
+                  Case Information
                 </h2>
+              </div>
 
-                <div className="create-preview-list">
-                  <div className="create-preview-item">
-                    <div className="create-preview-icon">
-                      <span className="material-symbols-outlined">
-                        person
-                      </span>
-                    </div>
+              <p className="create-description">
+                Enter the patient and case details.
+              </p>
 
-                    <div>
-                      <h3>Patient</h3>
-                      <p>{patientName.trim() || "Not entered"}</p>
-                      <small>Patient ID Card Number: {patientIdCardNumber.trim() || "—"}</small>
-                      <small>Gender: {patientGender || "—"}</small>
-                    </div>
-                  </div>
+              <div className="create-fields">
+                <label className="create-field">
+                  <span>
+                    Patient Full Name <b>*</b>
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Enter patient full name"
+                    name="patient_full_name"
+                    required
+                  />
+                </label>
 
-                  <div className="create-preview-item">
-                    <div className="create-preview-icon">
-                      <span className="material-symbols-outlined">
-                        description
-                      </span>
-                    </div>
+                <label className="create-field">
+                  <span>
+                    Patient ID Card Number <b>*</b>
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Enter patient ID card number"
+                    name="cni"
+                    required
+                  />
+                </label>
 
-                    <div>
-                      <h3>Case Title</h3>
-                      <p>{caseTitle.trim() || "Not entered"}</p>
-                    </div>
-                  </div>
+                <label className="create-field">
+                  <span>
+                    Gender <b>*</b>
+                  </span>
+                  <select name="gender" defaultValue="" required>
+                    <option value="" disabled>
+                      Select gender
+                    </option>
+                    <option>Male</option>
+                    <option>Female</option>
+                    <option>Other</option>
+                  </select>
+                </label>
 
-                  <div className="create-preview-item">
-                    <div className="create-preview-icon">
-                      <span className="material-symbols-outlined">
-                        flag
-                      </span>
-                    </div>
+                <label className="create-field">
+                  <span>
+                    Case Title <b>*</b>
+                  </span>
+                  <input
+                    type="text"
+                    name="title"
+                    placeholder="Enter case title"
+                    maxLength={200}
+                    required
+                  />
+                </label>
 
-                    <div>
-                      <h3>Priority</h3>
-                      <p className="create-preview-priority">
-                        <span className={`priority-dot ${casePriority}`} aria-hidden="true"></span>
-                        {casePriorities[casePriority]}
-                      </p>
-                    </div>
-                  </div>
+                <label className="create-field create-full-width">
+                  <span>
+                    Priority <b>*</b>
+                  </span>
+                  <select
+                    name="priority"
+                    defaultValue="medium"
+                    required
+                  >
+                    {Object.entries(casePriorities).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </section>
 
-                  <div className="create-preview-item">
-                    <div className="create-preview-icon">
-                      <span className="material-symbols-outlined">
-                        person
-                      </span>
-                    </div>
+            <section className="create-section">
+              <div className="create-section-heading">
+                <h2>
+                  <span className="create-number">2</span>
+                  Create First Task
+                </h2>
+              </div>
 
-                    <div>
-                      <h3>Created By</h3>
-                      <p aria-live="polite">{creatorName}</p>
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </aside>
+              <p className="create-description">
+                Assign the first task to the appropriate staff member.
+                Additional tasks can be added later.
+              </p>
+
+              <div className="create-fields">
+                <label className="create-field">
+                  <span>
+                    Task Title <b>*</b>
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Initial Assessment"
+                    maxLength={200}
+                    required
+                  />
+                </label>
+
+                <label className="create-field">
+                  <span>
+                    Task Department <b>*</b>
+                  </span>
+                  <select
+                    name="assigned_department"
+                    value={taskDepartmentId}
+                    onChange={changeTaskDepartment}
+                    required
+                    disabled={!taskDepartments?.length}
+                  >
+                    <option value="" disabled>{taskDepartmentMessage}</option>
+                    {taskDepartments?.map((department) => (
+                      <option key={department.id} value={department.id}>{department.name}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="create-field create-full-width">
+                  <span>
+                    Select Staff Member <b>*</b>
+                  </span>
+                  <select
+                    name="current_assignee"
+                    value={staffId}
+                    onChange={(event) => setStaffId(event.target.value)}
+                    required
+                    disabled={!staffMembers.length}
+                  >
+                    <option value="" disabled>{staffMessage}</option>
+                    {staffMembers.map((membership) => (
+                      <option key={membership.user} value={membership.user}>
+                        {membership.user_name} · {membership.role_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="create-field">
+                  <span>
+                    Expected Completion <b>*</b>
+                  </span>
+                  <input type="datetime-local" required />
+                </label>
+
+                <label className="create-field create-full-width">
+                  <span>Task Instructions</span>
+                  <textarea
+                    placeholder="Enter instructions for the assigned staff member..."
+                    rows={4}
+                  />
+                </label>
+              </div>
+            </section>
+
+            <div className="create-actions">
+              <Link className="create-cancel" to="/cases">
+                Cancel
+              </Link>
+
+              <button
+                className="create-submit"
+                type="submit"
+                disabled
+              >
+                Create & Launch Case
+                <span className="material-symbols-outlined">
+                  arrow_forward
+                </span>
+              </button>
+            </div>
           </form>
         </main>
       </div>
