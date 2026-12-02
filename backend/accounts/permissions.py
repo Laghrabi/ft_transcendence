@@ -211,10 +211,23 @@ def _is_active_task(task):
         and task.status in task.ACTIVE_STATUSES
     )
 
+def _get_original_assigner_department_id(task):
+    """
+    Return the department in which the original
+    assigner was authorized to assign the task.
+    """
+
+    source_blocker = getattr(task, "source_blocker", None)
+
+    if source_blocker is not None:
+        return source_blocker.reporter_department_id
+
+    return task.case.lead_department_id
+
 def _is_eligible_original_assigner(user, task):
     """
     Check whether the user is the original assigner
-    and is eligible to act in the case's lead department.
+    and is eligible to act in the relevant department.
     """
 
     return (
@@ -223,7 +236,7 @@ def _is_eligible_original_assigner(user, task):
         and user.pk == task.original_assigner_id
         and _can_participate_in_department(
             user,
-            task.case.lead_department_id
+            _get_original_assigner_department_id(task)
         )
     )
 
@@ -434,10 +447,33 @@ def can_report_blocker(user, task):
         )
     )
 
+def can_assign_blocker_resolution_task(
+    user,
+    task,
+    resolver_user,
+    resolver_department
+):
+    """
+    Check whether the current task assignee can assign
+    a resolution task to an eligible resolver.
+    """
+
+    return (
+        can_report_blocker(user, task)
+        and task.case.status == task.case.Status.OPEN
+        and can_receive_task_in_department(
+            resolver_user,
+            resolver_department
+        )
+    )
+
 def can_resolve_blocker(user, blocker):
     """
-    Only the eligible current task assignee
-    can resolve an open blocker on a blocked task.
+    Only the eligible current task assignee can resolve
+    an open blocker on a blocked task.
+
+    If a resolution task exists, it must be completed
+    or cancelled before the blocker can be resolved.
     """
 
     if blocker is None:
@@ -448,9 +484,13 @@ def can_resolve_blocker(user, blocker):
     return (
         blocker.status == blocker.Status.OPEN
         and task.status == task.Status.BLOCKED
-        and _is_eligible_current_assignee(
-            user,
-            task
+        and _is_eligible_current_assignee(user, task)
+        and (
+            blocker.resolution_task_id is None
+            or blocker.resolution_task.status in (
+                Task.Status.COMPLETED,
+                Task.Status.CANCELLED
+            )
         )
     )
 
@@ -523,23 +563,25 @@ def can_exceptionally_reassign_task(
 
 def can_exceptionally_cancel_task(user, task, reason):
     """
-    Check whether a Department Administrator can exceptionally
-    cancel an unfinished task whose original assigner is
-    deactivated or no longer belongs to the case's lead department.
+    Check whether an Administrator can exceptionally
+    cancel an unfinished task whose original assigner
+    is deactivated or has lost relevant membership.
     """
 
     if not _is_active_task(task):
         return False
 
+    department_id = _get_original_assigner_department_id(task)
+
     if not _can_perform_task_recovery(
         user,
-        task.case.lead_department_id
+        department_id
     ):
         return False
 
     if not _requires_task_recovery(
         task.original_assigner,
-        task.case.lead_department_id
+        department_id
     ):
         return False
 
