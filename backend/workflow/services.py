@@ -1,8 +1,10 @@
-from accounts.permissions  import can_create_task , can_create_case
+from accounts.permissions  import can_create_task , can_create_case, can_update_case, can_manage_department
 from rest_framework.exceptions import PermissionDenied
 from .models import Task, Case
 from django.db import transaction
 from collaboration.services.events import handle_event
+from django.shortcuts import get_object_or_404
+
 
 @transaction.atomic
 def create_task(user, data):
@@ -49,4 +51,19 @@ def create_case(user, data):
     first_task_data["case"] = created_case
     create_task(user, first_task_data)
     return created_case
-    
+
+
+@transaction.atomic
+def update_case(user, case_id, data):
+    case = get_object_or_404(Case.objects.select_for_update(),id=case_id)
+    if not can_update_case(user, case):
+        raise PermissionDenied("You cannot update the case.")
+    # if "lead_department" in data:
+    #     if data["lead_department"].id != case.lead_department_id:
+    #         if not can_manage_department(user, case.lead_department_id):
+    #             raise PermissionDenied("You cannot change the lead department.")
+    for field, value in data.items():
+        setattr(case, field, value)
+        
+    case.save()
+    return case

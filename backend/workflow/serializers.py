@@ -121,7 +121,7 @@ class CaseUpdateSerializer(serializers.ModelSerializer):
             "title",
             "initial_note",
             "priority",
-            "lead_department",
+            # "lead_department",
         ]
         
 class TaskUpdateSerializer(serializers.ModelSerializer):

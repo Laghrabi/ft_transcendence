@@ -9,7 +9,8 @@ from .serializers import CaseCreateSerializer, CaseDetailSerializer, CaseSeriali
 from .services import create_case, create_task
 from .models import Case, Task
 from django.shortcuts import get_object_or_404
-
+from .serializers import CaseUpdateSerializer
+from .services import update_case
 
 
 class CaseListCreateAPIView(APIView):
@@ -28,6 +29,7 @@ class CaseListCreateAPIView(APIView):
 
          return Response(serializer.data, status=status.HTTP_200_OK)
 
+
 class CaseDetailAPIView(APIView):
     permission_classes = [IsAuthenticated, IsApprovedUser]
 
@@ -37,7 +39,14 @@ class CaseDetailAPIView(APIView):
             raise PermissionDenied("You cannot view this case.")
         serializer = CaseDetailSerializer(case)
         return Response(serializer.data, status=status.HTTP_200_OK)
+    
+    def patch(self, request, case_id):
 
+        serializer = CaseUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        case = update_case(request.user, case_id, serializer.validated_data )
+
+        return Response(CaseDetailSerializer(case).data, status=status.HTTP_200_OK)
 
 class TaskListCreateAPIView(APIView):
     permission_classes = [IsAuthenticated, IsApprovedUser]
