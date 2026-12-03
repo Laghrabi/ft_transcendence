@@ -283,3 +283,22 @@
     width: 100%;
   }
 }
+
+.create-fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.create-legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.cf-create-case .create-layout [role="alert"] {
+  color: var(--cf-error);
+}

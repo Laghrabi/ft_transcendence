@@ -68,11 +68,7 @@
 
 .cf-my-tasks .my-tasks-filters {
   display: grid;
-  grid-template-columns:
-    minmax(0, 1fr)
-    minmax(0, 230px)
-    minmax(0, 180px)
-    auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 180px) auto;
   align-items: center;
   gap: 12px;
   padding: 14px;
@@ -165,79 +161,6 @@
   text-align: center;
 }
 
-.cf-my-tasks .my-tasks-queue > .material-symbols-outlined {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 18px;
-  border-radius: 50%;
-  background: #e1e8dc;
-  color: #4a7c59;
-  font-size: 32px;
-}
-
-.cf-my-tasks .my-tasks-queue h2 {
-  margin: 0 0 10px;
-  font-family: "Literata", Georgia, serif;
-  font-size: 20px;
-  font-weight: 600;
-  color: #2e3230;
-}
-
-.cf-my-tasks .my-tasks-queue p {
-  max-width: 380px;
-  margin: 0;
-  color: #6b6358;
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.cf-my-tasks .my-tasks-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding: 6px 0;
-  color: #6b6358;
-  font-size: 12px;
-}
-
-.cf-my-tasks .my-tasks-pagination p {
-  margin: 0;
-}
-
-.cf-my-tasks .my-tasks-pagination-buttons {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.cf-my-tasks .my-tasks-pagination button {
-  padding: 9px 16px;
-  border: none;
-  border-radius: 20px;
-  background: #f0ece4;
-  color: #6b6358;
-  font-family: inherit;
-  font-size: 12px;
-}
-
-.cf-my-tasks .my-tasks-pagination .my-tasks-page-active {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  background: #4a7c59;
-  color: #ffffff;
-  font-weight: 700;
-}
-
 .cf-my-tasks .my-tasks-main button:disabled,
 .cf-my-tasks .my-tasks-filters input:disabled,
 .cf-my-tasks .my-tasks-filters select:disabled {
@@ -251,10 +174,7 @@
   }
 
   .cf-my-tasks .my-tasks-filters {
-    grid-template-columns:
-      minmax(0, 1fr)
-      minmax(0, 1fr)
-      auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .cf-my-tasks .my-tasks-search {
@@ -287,21 +207,43 @@
     justify-self: end;
   }
 
-  .cf-my-tasks .my-tasks-pagination {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .cf-my-tasks .my-tasks-pagination-buttons {
-    align-self: flex-end;
-  }
-
   .cf-my-tasks .my-tasks-queue {
     min-height: 220px;
     padding: 20px;
   }
+}
 
-  .cf-my-tasks .my-tasks-queue h2 {
-    font-size: 18px;
-  }
+.cf-my-tasks .my-tasks-main h1 {
+  font-family: "Literata", Georgia, serif;
+  font-size: clamp(24px, 3vw, 34px);
+}
+
+.my-tasks-records {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+}
+
+.my-tasks-records > li {
+  background: var(--cf-surface-low);
+  border: 1px solid var(--cf-border);
+  border-radius: 12px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+
+.my-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.my-task-actions button {
+  margin-top: 8px;
+}
+
+.cf-my-tasks .my-tasks-main [role="alert"] {
+  color: var(--cf-error);
 }
