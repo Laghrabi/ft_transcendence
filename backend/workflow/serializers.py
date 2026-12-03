@@ -145,3 +145,14 @@ class TaskReassignSerializer(serializers.ModelSerializer):
             "current_assignee": {"required": True},
             "assigned_department": {"required": False},
         }
+
+class TaskExceptionalReassignSerializer(TaskReassignSerializer):
+
+    reason = serializers.CharField(required=True,allow_blank=False)
+        
+    class Meta(TaskReassignSerializer.Meta):
+        fields = TaskReassignSerializer.Meta.fields + ["reason"]
+
+
+class TaskExceptionalCancelSerializer(serializers.Serializer):
+    reason = serializers.CharField(required=True,allow_blank=False)

@@ -8,7 +8,9 @@ from .views import(
         TaskCompleteAPIView,
         TaskDetailAPIView,
         TaskCancelAPIView,
-        TaskReassignAPIView
+        TaskReassignAPIView,
+        TaskExceptionalReassignAPIView,
+        TaskExceptionalCancelAPIView
     )
 
 urlpatterns = [
@@ -21,4 +23,6 @@ urlpatterns = [
     path("tasks/<int:task_id>/complete/",TaskCompleteAPIView.as_view(),name="task-complete"),
     path("tasks/<int:task_id>/cancel/",TaskCancelAPIView.as_view(),name="task-cancel"),
     path("tasks/<int:task_id>/reassign/",TaskReassignAPIView.as_view(),name="task-reassign"),
+    path("tasks/<int:task_id>/exceptional-reassign/",TaskExceptionalReassignAPIView.as_view(),name="task-exceptional-reassign"),
+    path("tasks/<int:task_id>/exceptional-cancel/",TaskExceptionalCancelAPIView.as_view(),name="task-exceptional-cancel"),
 ]

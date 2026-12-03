@@ -12,7 +12,9 @@ from .serializers import (
      TaskCreateSerializer, 
      TaskSerializer,
     TaskUpdateSerializer,
-    TaskReassignSerializer
+    TaskReassignSerializer,
+    TaskExceptionalReassignSerializer,
+    TaskExceptionalCancelSerializer
 )
 
 from .services import create_case, create_task
@@ -26,7 +28,9 @@ from .services import(
     complete_task,
     update_task,
     cancel_task,
-    reassign_task
+    reassign_task,
+    exceptionally_reassign_task,
+    exceptionally_cancel_task,
 )
 
 
@@ -144,3 +148,32 @@ class TaskReassignAPIView(APIView):
         task = reassign_task(request.user,task_id,serializer.validated_data)
 
         return Response(TaskSerializer(task).data,status=status.HTTP_200_OK)
+
+
+class TaskExceptionalReassignAPIView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request, task_id):
+
+        serializer = TaskExceptionalReassignSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        task = exceptionally_reassign_task(request.user,task_id,serializer.validated_data)
+
+        return Response(TaskSerializer(task).data,status=status.HTTP_200_OK)
+
+
+class TaskExceptionalCancelAPIView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request, task_id):
+
+        serializer = TaskExceptionalCancelSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        task = exceptionally_cancel_task(request.user,task_id,serializer.validated_data)
+
+        return Response(TaskSerializer(task).data, status=status.HTTP_200_OK)
+
+
