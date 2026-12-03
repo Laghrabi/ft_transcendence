@@ -25,7 +25,6 @@ from .serializers import (
     StaffDetailsSerializer,
     CurrentUserSerializer,
 )
-from audit.services import record_audit_event
 from workflow.models import Task
 
 
@@ -327,8 +326,6 @@ class ApproveRegistrationView(APIView):
     Superusers can approve registrations across departments.
 
     Registrations cannot be approved for inactive departments.
-
-    Successful approvals are recorded in the audit trail.
     """
 
     permission_classes = [IsApprovedUser]
@@ -427,10 +424,7 @@ class ApproveRegistrationView(APIView):
                     status=status.HTTP_409_CONFLICT
                 )
 
-            previous_approval_status = user.approval_status
-            previous_is_active = user.is_active
-
-            membership = DepartmentMembership.objects.create(
+            DepartmentMembership.objects.create(
                 user=user,
                 department=department,
                 role_id=user.requested_role_id
@@ -441,21 +435,6 @@ class ApproveRegistrationView(APIView):
 
             user.save(
                 update_fields=["approval_status", "is_active"]
-            )
-
-            record_audit_event(
-                actor=request.user,
-                action="registration.approved",
-                target=user,
-                metadata={
-                    "previous_approval_status": previous_approval_status,
-                    "new_approval_status": "approved",
-                    "previous_is_active": previous_is_active,
-                    "new_is_active": True,
-                    "department_id": department.id,
-                    "role_id": user.requested_role_id,
-                    "membership_id": membership.id,
-                }
             )
 
         return Response(
@@ -474,8 +453,6 @@ class RejectRegistrationView(APIView):
 
     Department Administrators can reject registrations only
     for active departments they manage.
-
-    Successful rejections are recorded in the audit trail.
     """
 
     permission_classes = [IsApprovedUser]
@@ -528,28 +505,11 @@ class RejectRegistrationView(APIView):
                     status=status.HTTP_409_CONFLICT
                 )
 
-            previous_approval_status = user.approval_status
-            previous_is_active = user.is_active
-
             user.approval_status = "rejected"
             user.is_active = False
 
             user.save(
                 update_fields=["approval_status", "is_active"]
-            )
-
-            record_audit_event(
-                actor=request.user,
-                action="registration.rejected",
-                target=user,
-                metadata={
-                    "previous_approval_status": previous_approval_status,
-                    "new_approval_status": "rejected",
-                    "previous_is_active": previous_is_active,
-                    "new_is_active": False,
-                    "requested_department_id": user.requested_department_id,
-                    "requested_role_id": user.requested_role_id,
-                }
             )
 
         return Response(
@@ -664,8 +624,6 @@ class DeactivateStaffView(APIView):
 
     Prevents self-deactivation and deactivation of users
     who currently hold a Department Administrator role.
-
-    Successful deactivations are recorded in the audit trail.
     """
 
     permission_classes = [IsApprovedUser]
@@ -749,16 +707,6 @@ class DeactivateStaffView(APIView):
                 update_fields=["is_active"]
             )
 
-            record_audit_event(
-                actor=request.user,
-                action="staff.deactivated",
-                target=user,
-                metadata={
-                    "previous_is_active": True,
-                    "new_is_active": False,
-                }
-            )
-
         return Response(
             data={
                 "message": "Staff account deactivated successfully."
@@ -778,8 +726,6 @@ class ActivateStaffView(APIView):
     regardless of the target staff member's department.
 
     Prevents activating accounts that are already active.
-
-    Successful activations are recorded in the audit trail.
     """
 
     permission_classes = [IsApprovedUser]
@@ -827,16 +773,6 @@ class ActivateStaffView(APIView):
 
             user.save(
                 update_fields=["is_active"]
-            )
-
-            record_audit_event(
-                actor=request.user,
-                action="staff.activated",
-                target=user,
-                metadata={
-                    "previous_is_active": False,
-                    "new_is_active": True,
-                }
             )
 
         return Response(

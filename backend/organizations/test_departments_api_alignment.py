@@ -7,7 +7,6 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from audit.models import AuditEvent
 from organizations.models import Department, DepartmentMembership, Role
 from workflow.models import Case, Task
 
@@ -116,11 +115,6 @@ class DepartmentsAPITestData(APITestCase):
         Department.objects.filter(pk=department.pk).update(updated_at=old)
         department.refresh_from_db()
 
-    def audit_events(self, department):
-        return AuditEvent.objects.filter(
-            target_type=Department._meta.label, target_id=department.pk,
-        )
-
     def snapshot(self, department):
         department.refresh_from_db()
         return (
@@ -129,19 +123,15 @@ class DepartmentsAPITestData(APITestCase):
             department.created_at, department.updated_at,
             list(DepartmentMembership.objects.filter(department=department)
                  .order_by("id").values_list("id", "user_id", "role_id")),
-            self.audit_events(department).count(),
         )
 
     def assert_unchanged(self, department, before):
         self.assertEqual(self.snapshot(department), before)
 
-    def assert_updated(self, department, before, action, actor):
+    def assert_updated(self, department, before):
         department.refresh_from_db()
         self.assertEqual(department.created_at, before[4])
         self.assertGreater(department.updated_at, before[5])
-        events = self.audit_events(department)
-        self.assertEqual(events.count(), before[7] + 1)
-        self.assertTrue(events.filter(action=action, actor=actor).exists())
 
     def assert_department_data(self, data, department, administrator):
         self.assertEqual(set(data), self.detail_fields)
@@ -283,9 +273,6 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
         self.assertGreaterEqual(department.updated_at, department.created_at)
         self.assertTrue(department.is_active)
         self.assertTrue(department.accepts_new_tasks)
-        self.assertTrue(self.audit_events(department).filter(
-            action="department.created", actor=self.superuser,
-        ).exists())
         response = self.client.get(self.detail_url(department))
         self.assertEqual(response.status_code, 200)
         self.assert_department_data(response.data, department, self.unassigned)
@@ -296,7 +283,7 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
             "name": "Updated Cardiology",
         }, format="json")
         self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before, "department.updated", self.superuser)
+        self.assert_updated(self.cardio, before)
         self.assertEqual(self.cardio.name, "Updated Cardiology")
         self.assert_department_data(response.data, self.cardio, self.admin)
 
@@ -306,10 +293,10 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
             "description": "New description.",
         }, format="json")
         self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before, "department.updated", self.superuser)
+        self.assert_updated(self.cardio, before)
         self.assertEqual(self.cardio.description, "New description.")
 
-    def test_unchanged_edit_preserves_timestamp_and_audit(self):
+    def test_unchanged_edit_preserves_timestamp(self):
         before = self.snapshot(self.cardio)
         response = self.client.patch(self.detail_url(self.cardio), {
             "name": self.cardio.name, "description": self.cardio.description,
@@ -317,7 +304,7 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
         self.assertEqual(response.status_code, 200)
         self.assert_unchanged(self.cardio, before)
 
-    def test_invalid_edit_preserves_timestamp_and_audit(self):
+    def test_invalid_edit_preserves_timestamp(self):
         before = self.snapshot(self.cardio)
         response = self.client.patch(self.detail_url(self.cardio), {
             "name": self.radio.name,
@@ -348,14 +335,14 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
         before = self.snapshot(self.cardio)
         response = self.client.post(self.action_url(self.cardio, "deactivate"))
         self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before, "department.deactivated", self.superuser)
+        self.assert_updated(self.cardio, before)
         self.assertFalse(self.cardio.is_active)
 
     def test_activation_updates_timestamp(self):
         before = self.snapshot(self.inactive)
         response = self.client.post(self.action_url(self.inactive, "activate"))
         self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.inactive, before, "department.activated", self.superuser)
+        self.assert_updated(self.inactive, before)
         self.assertTrue(self.inactive.is_active)
 
     def test_repeated_deactivation_preserves_timestamp(self):
@@ -377,7 +364,7 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
             "accepts_new_tasks": False,
         }, format="json")
         self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before, "department.task_acceptance.updated", self.admin)
+        self.assert_updated(self.cardio, before)
         self.assertFalse(self.cardio.accepts_new_tasks)
         self.assertTrue(self.cardio.is_active)
         self.assert_department_data(response.data, self.cardio, self.admin)
@@ -389,7 +376,7 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
             "accepts_new_tasks": True,
         }, format="json")
         self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before, "department.task_acceptance.updated", self.superuser)
+        self.assert_updated(self.cardio, before)
         self.assertTrue(self.cardio.accepts_new_tasks)
 
     def test_unchanged_task_acceptance_preserves_timestamp(self):
@@ -423,7 +410,7 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
             "new_administrator": self.nurse.pk,
         }, format="json")
         self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before, "department.administrator.transferred", self.admin)
+        self.assert_updated(self.cardio, before)
         self.admin_membership.refresh_from_db()
         self.nurse_membership.refresh_from_db()
         self.assertEqual(self.admin_membership.role_id, self.doctor_role.pk)
@@ -438,7 +425,7 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
             "new_administrator": self.unassigned.pk,
         }, format="json")
         self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before, "department.administrator.transferred", self.superuser)
+        self.assert_updated(self.cardio, before)
         self.assertTrue(DepartmentMembership.objects.filter(
             department=self.cardio, user=self.unassigned, role=self.admin_role,
         ).exists())
@@ -594,17 +581,15 @@ class DepartmentGovernanceSafeguardTests(DepartmentsAPITestData):
         before = self.snapshot(self.cardio)
         response = self.client.post(self.action_url(self.cardio, "deactivate"))
         self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before, "department.deactivated", self.superuser)
+        self.assert_updated(self.cardio, before)
         self.assertFalse(self.cardio.is_active)
 
     def assert_membership_removal_blocked(self, membership):
         before = self.snapshot(self.cardio)
-        audit_count = AuditEvent.objects.count()
         response = self.client.delete(f"{self.memberships_url}{membership.pk}/")
         self.assertEqual(response.status_code, 409)
         self.assertTrue(DepartmentMembership.objects.filter(pk=membership.pk).exists())
         self.assert_unchanged(self.cardio, before)
-        self.assertEqual(AuditEvent.objects.count(), audit_count)
 
     def test_current_assignee_membership_removal_blocked(self):
         case = self.create_case(self.cardio, self.admin)

@@ -1214,6 +1214,19 @@ class ApproveRegistrationTests(TestCase):
         self.assertFalse(self.pending_user.is_staff)
         self.assertFalse(self.pending_user.is_superuser)
 
+    def test_repeated_approval_preserves_single_membership(self):
+        self.client.force_login(self.admin)
+
+        first_response = self.approve(self.pending_user.id)
+        second_response = self.approve(self.pending_user.id)
+
+        self.assertEqual(first_response.status_code, 200)
+        self.assertEqual(second_response.status_code, 409)
+        self.assertEqual(
+            DepartmentMembership.objects.filter(user=self.pending_user).count(),
+            1,
+        )
+
     # =====================================================
     # 2. Approval creates the correct membership
     # =====================================================
@@ -6670,6 +6683,17 @@ class DepartmentMembershipDetailTests(APITestCase):
 
         self.membership.refresh_from_db()
 
+        self.assertEqual(self.membership.role, self.nurse)
+
+    def test_patch_with_current_membership_role_is_rejected(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            self.url, {"role": self.nurse.id}, format="json"
+        )
+
+        self.assertEqual(response.status_code, 405)
+        self.membership.refresh_from_db()
         self.assertEqual(self.membership.role, self.nurse)
 
     def test_patch_cannot_modify_membership_identity(self):
