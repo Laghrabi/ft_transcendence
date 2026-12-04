@@ -156,7 +156,7 @@ def get_dashboard_summary(user):
         "blocked_or_overdue": blocked_or_overdue
     }
 
-    summary["attention_tasks"] = get_attention_tasks(tasks)
+    summary["attention_tasks"] = get_attention_tasks(tasks, user)
     summary["assigned_tasks"] = get_assigned_tasks(user, tasks)
     summary["department_workload"] = get_department_workload(departments, tasks)
     return summary
@@ -228,8 +228,10 @@ def get_department_bottlenecks(department_id=None, tasks=None):
     }
     
 
-def get_attention_tasks(tasks):
-    
+def get_attention_tasks(tasks, user):
+    if not can_view_hospital_analytics(user):
+        tasks = tasks.filter(current_assignee=user)
+        
     tasks = tasks.filter(status__in=Task.ACTIVE_STATUSES)
     tasks = tasks.filter(Q(case__priority__in=["high", "urgent"]) | Q(status=Task.Status.BLOCKED) | Q(due_at__lt=timezone.now()))
     tasks = tasks.order_by("due_at")[:5]
