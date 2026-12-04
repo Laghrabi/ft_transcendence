@@ -12,10 +12,8 @@ import { getDepartmentDetails } from "../../api/departments";
 import StatCard from "../../components/common/StatCard";
 import CreateDepartmentModal from
     "../../components/departments/CreateDepartmentModal";
-import DepartmentDetailsModal from
-    "../../components/departments/DepartmentDetailsModal";
-import EditDepartmentModal from
-    "../../components/departments/EditDepartmentModal";
+import ManageDepartmentStaffModal from
+    "../../components/departments/ManageDepartmentStaffModal";
 import TransferDepartmentAdministratorModal from
     "../../components/departments/TransferDepartmentAdministratorModal";
 
@@ -81,21 +79,12 @@ function canViewDepartmentStats(user, department) {
         ) === true;
 }
 
-function canEditDepartment(user, department) {
-    return (
-        user?.is_active === true &&
-        user?.is_superuser === true &&
-        department?.is_active === true
-    );
-}
-
 function Departments() {
     const [departments, setDepartments] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [refreshVersion, setRefreshVersion] = useState(0);
     const [searchQuery, setSearchQuery] = useState("");
-    const [statusFilter, setStatusFilter] = useState("all");
     const [currentUser, setCurrentUser] = useState(null);
     const [openMenuId, setOpenMenuId] = useState(null);
     const [summary, setSummary] = useState(null);
@@ -118,7 +107,7 @@ function Departments() {
 
     const createRequest = useRef(null);
 
-    const [detailsModal, setDetailsModal] = useState(null);
+    const [departmentAction, setDepartmentAction] = useState(null);
 
     const [detailsLoadingId, setDetailsLoadingId] = useState(null);
 
@@ -155,10 +144,10 @@ function Departments() {
                     setCurrentUser(user);
                     setDepartments(data);
 
-                    setDetailsModal((previous) => {
+                    setDepartmentAction((previous) => {
                         if (
                             previous === null ||
-                            previous.mode !== "view"
+                            previous.mode !== "staff"
                         ) {
                             return previous;
                         }
@@ -341,29 +330,17 @@ function Departments() {
         };
     }, []);
 
-    const isSuperuser =
-        currentUser?.is_active === true &&
-        currentUser.is_superuser === true;
-
     const canCreateDepartment =
         hasAdministratorAccess(currentUser);
 
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
-    const filteredDepartments = departments.filter((department) => {
-        const matchesSearch =
-            department.name.toLowerCase().includes(normalizedQuery) ||
-            (department.administrator?.name ?? "")
-                .toLowerCase()
-                .includes(normalizedQuery);
-
-        const matchesStatus =
-            statusFilter === "all" ||
-            (statusFilter === "active" && department.is_active) ||
-            (statusFilter === "inactive" && !department.is_active);
-
-        return matchesSearch && matchesStatus;
-    });
+    const filteredDepartments = departments.filter((department) =>
+        department.name.toLowerCase().includes(normalizedQuery) ||
+        (department.administrator?.name ?? "")
+            .toLowerCase()
+            .includes(normalizedQuery)
+    );
 
     function toggleMenu(departmentId) {
         setOpenMenuId((previousId) =>
@@ -378,7 +355,7 @@ function Departments() {
             !canCreateDepartment ||
             createRequest.current !== null ||
             detailsRequest.current !== null ||
-            detailsModal !== null
+            departmentAction !== null
         ) {
             return;
         }
@@ -437,33 +414,16 @@ function Departments() {
         refreshDepartments();
     }
 
-    async function openDetailsModal(
-        departmentId,
-        initialTab = "overview",
-        mode = "view"
-    ) {
+    async function openDepartmentAction(selectedDepartment, mode) {
+        const departmentId = selectedDepartment.id;
+
         if (
             detailsRequest.current !== null ||
             createRequest.current !== null ||
             isCreateModalOpen ||
-            detailsModal !== null
-        ) {
-            return;
-        }
-
-        if (
-            mode === "edit" &&
-            (
-                currentUser?.is_active !== true ||
-                currentUser?.is_superuser !== true
-            )
-        ) {
-            return;
-        }
-
-        if (
-            mode === "transfer" &&
-            !hasAdministratorAccess(currentUser)
+            departmentAction !== null ||
+            !canManageDepartment(currentUser, selectedDepartment) ||
+            (mode === "transfer" && !hasAdministratorAccess(currentUser))
         ) {
             return;
         }
@@ -486,29 +446,11 @@ function Departments() {
                 return;
             }
 
-            if (
-                mode === "edit" &&
-                !canEditDepartment(currentUser, department)
-            ) {
-                throw new Error(
-                    "You cannot edit this department."
-                );
+            if (!canManageDepartment(currentUser, department)) {
+                throw new Error("You cannot manage this department.");
             }
 
-            if (
-                mode === "transfer" &&
-                !canManageDepartment(currentUser, department)
-            ) {
-                throw new Error(
-                    "You cannot transfer administration of this department."
-                );
-            }
-
-            setDetailsModal({
-                department,
-                initialTab,
-                mode,
-            });
+            setDepartmentAction({ department, mode });
 
         } catch (err) {
             if (detailsRequest.current === request) {
@@ -526,17 +468,17 @@ function Departments() {
         }
     }
 
-    function closeDetailsModal() {
-        const departmentId = detailsModal?.department.id;
+    function closeDepartmentAction() {
+        const departmentId = departmentAction?.department.id;
 
-        setDetailsModal(null);
+        setDepartmentAction(null);
 
         document
             .getElementById(`department-action-${departmentId}`)
             ?.focus();
     }
 
-    function handleEditSuccess(message) {
+    function handleTransferSuccess(message) {
         setSuccessMessage(message);
         refreshDepartments();
     }
@@ -570,7 +512,7 @@ function Departments() {
         setEligibleLeads([]);
 
         detailsRequest.current = null;
-        setDetailsModal(null);
+        setDepartmentAction(null);
         setDetailsLoadingId(null);
         setDetailsError(null);
 
@@ -661,20 +603,6 @@ function Departments() {
                                         : summaryError
                                             ? "Data unavailable"
                                             : "Registered departments"
-                                }
-                            />
-
-                            <StatCard
-                                label="ACTIVE DEPARTMENTS"
-                                icon="verified_user"
-                                color="green"
-                                value={summary?.active_departments ?? "—"}
-                                description={
-                                    summary
-                                        ? `${summary.active_percentage}% of departments active`
-                                        : summaryLoading
-                                            ? "Loading statistics..."
-                                            : "Data unavailable"
                                 }
                             />
 
@@ -810,20 +738,6 @@ function Departments() {
 
                             </div>
 
-                            <select
-                                className="departments-status-filter"
-                                aria-label="Filter departments by status"
-                                value={statusFilter}
-                                onChange={(event) => {
-                                    setStatusFilter(event.target.value);
-                                    setOpenMenuId(null);
-                                }}
-                            >
-                                <option value="all">All Departments</option>
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
-                            </select>
-
                         </div>
 
                         <div className="departments-table-wrapper">
@@ -835,7 +749,6 @@ function Departments() {
                                         <th>Department</th>
                                         <th>Department Lead</th>
                                         <th>Staff Members</th>
-                                        <th>Status</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
@@ -845,7 +758,7 @@ function Departments() {
                                     {loading && (
                                         <tr>
                                             <td
-                                                colSpan={5}
+                                                colSpan={4}
                                                 className="departments-table-message"
                                             >
                                                 Loading departments...
@@ -856,7 +769,7 @@ function Departments() {
                                     {!loading && error && (
                                         <tr>
                                             <td
-                                                colSpan={5}
+                                                colSpan={4}
                                                 className="departments-table-message departments-error"
                                             >
                                                 {error}
@@ -874,7 +787,7 @@ function Departments() {
                                     {!loading && !error && filteredDepartments.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={5}
+                                                colSpan={4}
                                                 className="departments-table-message"
                                             >
                                                 {departments.length === 0
@@ -941,151 +854,55 @@ function Departments() {
                                             </td>
 
                                             <td>
-                                                <span
-                                                    className={
-                                                        department.is_active
-                                                            ? "department-status department-active"
-                                                            : "department-status department-inactive"
-                                                    }
-                                                >
-                                                    <span className="department-status-dot" />
+                                                {canManageDepartment(currentUser, department) && (
+                                                    <div className="department-actions">
+                                                        <button
+                                                            type="button"
+                                                            id={`department-action-${department.id}`}
+                                                            className="department-action-trigger"
+                                                            aria-label={
+                                                                detailsLoadingId === department.id
+                                                                    ? `Loading details for ${department.name}`
+                                                                    : `Actions for ${department.name}`
+                                                            }
+                                                            aria-expanded={openMenuId === department.id}
+                                                            disabled={detailsLoadingId !== null || createLoading}
+                                                            onClick={() => toggleMenu(department.id)}
+                                                        >
+                                                            <span className="material-symbols-outlined">
+                                                                {detailsLoadingId === department.id
+                                                                    ? "hourglass_empty"
+                                                                    : "more_vert"}
+                                                            </span>
+                                                        </button>
 
-                                                    {department.is_active
-                                                        ? "Active"
-                                                        : "Inactive"}
-                                                </span>
-                                            </td>
-
-                                            <td>
-                                                <div className="department-actions">
-
-                                                    <button
-                                                        type="button"
-                                                        id={`department-action-${department.id}`}
-                                                        className="department-action-trigger"
-                                                        aria-label={
-                                                            detailsLoadingId === department.id
-                                                                ? `Loading details for ${department.name}`
-                                                                : `Actions for ${department.name}`
-                                                        }
-                                                        aria-expanded={openMenuId === department.id}
-                                                        disabled={detailsLoadingId !== null || createLoading}
-                                                        onClick={() => toggleMenu(department.id)}
-                                                    >
-                                                        <span className="material-symbols-outlined">
-                                                            {detailsLoadingId === department.id
-                                                                ? "hourglass_empty"
-                                                                : "more_vert"}
-                                                        </span>
-                                                    </button>
-
-                                                    {openMenuId === department.id && (
-                                                        <div className="department-action-menu">
-
-                                                            <button
-                                                                type="button"
-                                                                className="department-action-option"
-                                                                onClick={() => openDetailsModal(department.id)}
-                                                            >
-                                                                <span className="material-symbols-outlined">
-                                                                    visibility
-                                                                </span>
-
-                                                                View Details
-                                                            </button>
-
-                                                            {canEditDepartment(currentUser, department) && (
+                                                        {openMenuId === department.id && (
+                                                            <div className="department-action-menu">
                                                                 <button
                                                                     type="button"
                                                                     className="department-action-option"
-                                                                    onClick={() =>
-                                                                        openDetailsModal(
-                                                                            department.id,
-                                                                            "overview",
-                                                                            "edit"
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <span className="material-symbols-outlined">
-                                                                        edit
-                                                                    </span>
-
-                                                                    Edit Department
-                                                                </button>
-                                                            )}
-
-                                                            {canManageDepartment(currentUser, department) && (
-                                                                <button
-                                                                    type="button"
-                                                                    className="department-action-option"
-                                                                    onClick={() =>
-                                                                        openDetailsModal(
-                                                                            department.id,
-                                                                            "staff",
-                                                                            "view"
-                                                                        )
-                                                                    }
+                                                                    onClick={() => openDepartmentAction(department, "staff")}
                                                                 >
                                                                     <span className="material-symbols-outlined">
                                                                         group
                                                                     </span>
-
                                                                     Manage Staff
                                                                 </button>
-                                                            )}
 
-                                                            {canManageDepartment(currentUser, department) && (
                                                                 <button
                                                                     type="button"
                                                                     className="department-action-option"
-                                                                    onClick={() =>
-                                                                        openDetailsModal(
-                                                                            department.id,
-                                                                            "overview",
-                                                                            "transfer"
-                                                                        )
-                                                                    }
+                                                                    onClick={() => openDepartmentAction(department, "transfer")}
                                                                 >
                                                                     <span className="material-symbols-outlined">
                                                                         manage_accounts
                                                                     </span>
-
                                                                     Transfer Administration
                                                                 </button>
-                                                            )}
-
-                                                            {isSuperuser && (
-                                                                <button
-                                                                    type="button"
-                                                                    className={
-                                                                        department.is_active
-                                                                            ? "department-action-option department-action-danger"
-                                                                            : "department-action-option department-action-success"
-                                                                    }
-                                                                    onClick={() =>
-                                                                        openDetailsModal(
-                                                                            department.id,
-                                                                            "settings",
-                                                                            "view"
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <span className="material-symbols-outlined">
-                                                                        {department.is_active
-                                                                            ? "block"
-                                                                            : "check_circle"}
-                                                                    </span>
-
-                                                                    {department.is_active
-                                                                        ? "Deactivate Department"
-                                                                        : "Activate Department"}
-                                                                </button>
-                                                            )}
-
-                                                        </div>
-                                                    )}
-
-                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
                                             </td>
 
                                         </tr>
@@ -1119,63 +936,31 @@ function Departments() {
                 />
             )}
 
-            {detailsModal !== null &&
-                detailsModal.mode === "view" && (
-
-                <DepartmentDetailsModal
-                    key={detailsModal.department.id}
-                    department={detailsModal.department}
-                    statistics={
-                        departmentStats[detailsModal.department.id]
-                    }
-                    showStatistics={
-                        canViewDepartmentStats(
-                            currentUser,
-                            detailsModal.department
-                        )
-                    }
-                    canManageStaff={
-                        canManageDepartment(
-                            currentUser,
-                            detailsModal.department
-                        )
-                    }
-                    canChangeDepartmentStatus={isSuperuser}
-                    onSettingsSaved={handleEditSuccess}
+            {departmentAction?.mode === "staff" &&
+                canManageDepartment(currentUser, departmentAction.department) && (
+                <ManageDepartmentStaffModal
+                    key={departmentAction.department.id}
+                    department={departmentAction.department}
+                    statistics={departmentStats[departmentAction.department.id]}
+                    showStatistics={canViewDepartmentStats(currentUser, departmentAction.department)}
                     membershipVersion={refreshVersion}
                     onMembershipChanged={handleMembershipChanged}
-                    initialTab={detailsModal.initialTab}
-                    onClose={closeDetailsModal}
+                    onClose={closeDepartmentAction}
                 />
             )}
 
-            {detailsModal !== null &&
-                detailsModal.mode === "edit" &&
-                canEditDepartment(
-                    currentUser,
-                    detailsModal.department
-                ) && (
-
-                <EditDepartmentModal
-                    key={detailsModal.department.id}
-                    department={detailsModal.department}
-                    onClose={closeDetailsModal}
-                    onSuccess={handleEditSuccess}
-                />
-            )}
-
-            {detailsModal !== null &&
-                detailsModal.mode === "transfer" &&
+            {departmentAction !== null &&
+                departmentAction.mode === "transfer" &&
                 canManageDepartment(
                     currentUser,
-                    detailsModal.department
+                    departmentAction.department
                 ) && (
 
                 <TransferDepartmentAdministratorModal
-                    key={detailsModal.department.id}
-                    department={detailsModal.department}
-                    onClose={closeDetailsModal}
-                    onSuccess={handleEditSuccess}
+                    key={departmentAction.department.id}
+                    department={departmentAction.department}
+                    onClose={closeDepartmentAction}
+                    onSuccess={handleTransferSuccess}
                 />
             )}
 

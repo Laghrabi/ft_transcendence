@@ -11,7 +11,7 @@ from .models import (
 )
 from accounts.permissions_catalog import ALLOWED_PERMISSIONS
 
-def _validate_department_name(value, instance=None):
+def _validate_department_name(value):
     """
     Validate department name uniqueness regardless of capitalization.
     """
@@ -28,9 +28,6 @@ def _validate_department_name(value, instance=None):
     ).filter(
         normalized_name=Lower(Value(value))
     )
-
-    if instance is not None:
-        departments = departments.exclude(pk=instance.pk)
 
     if departments.exists():
         raise serializers.ValidationError(
@@ -70,16 +67,12 @@ class DepartmentSerializer(PublicDepartmentSerializer):
 
         read_only_fields = (
             PublicDepartmentSerializer.Meta.read_only_fields + [
+                "name",
+                "description",
                 "created_at",
                 "updated_at",
                 "administrator",
             ]
-        )
-
-    def validate_name(self, value):
-        return _validate_department_name(
-            value,
-            self.instance
         )
 
     def get_administrator(self, obj):

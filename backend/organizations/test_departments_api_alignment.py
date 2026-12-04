@@ -256,6 +256,43 @@ class DepartmentReadAPITests(DepartmentsAPITestData):
         self.assert_unchanged(self.cardio, before)
 
 
+class DepartmentReadOnlyAPITests(DepartmentsAPITestData):
+    def test_department_detail_rejects_updates_and_deletion(self):
+        self.client.force_authenticate(user=self.superuser)
+        before = self.snapshot(self.cardio)
+        detail_url = self.detail_url(self.cardio)
+
+        response = self.client.patch(detail_url, {
+            "name": "Changed",
+            "description": "Changed",
+            "is_active": False,
+            "accepts_new_tasks": False,
+        }, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.assertEqual(
+            self.client.delete(detail_url).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+        self.assert_unchanged(self.cardio, before)
+
+    def test_removed_department_actions_return_not_found(self):
+        self.client.force_authenticate(user=self.superuser)
+        before = self.snapshot(self.cardio)
+        detail_url = self.detail_url(self.cardio)
+
+        for method, action, data in (
+            (self.client.post, "activate", {}),
+            (self.client.post, "deactivate", {}),
+            (self.client.patch, "task-acceptance", {"accepts_new_tasks": False}),
+        ):
+            with self.subTest(action=action):
+                response = method(f"{detail_url}{action}/", data, format="json")
+                self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+        self.assert_unchanged(self.cardio, before)
+
+
 class DepartmentTimestampAPITests(DepartmentsAPITestData):
     def setUp(self):
         self.make_old_timestamp(self.cardio)
@@ -276,132 +313,6 @@ class DepartmentTimestampAPITests(DepartmentsAPITestData):
         response = self.client.get(self.detail_url(department))
         self.assertEqual(response.status_code, 200)
         self.assert_department_data(response.data, department, self.unassigned)
-
-    def test_edit_name_updates_timestamp(self):
-        before = self.snapshot(self.cardio)
-        response = self.client.patch(self.detail_url(self.cardio), {
-            "name": "Updated Cardiology",
-        }, format="json")
-        self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before)
-        self.assertEqual(self.cardio.name, "Updated Cardiology")
-        self.assert_department_data(response.data, self.cardio, self.admin)
-
-    def test_edit_description_updates_timestamp(self):
-        before = self.snapshot(self.cardio)
-        response = self.client.patch(self.detail_url(self.cardio), {
-            "description": "New description.",
-        }, format="json")
-        self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before)
-        self.assertEqual(self.cardio.description, "New description.")
-
-    def test_unchanged_edit_preserves_timestamp(self):
-        before = self.snapshot(self.cardio)
-        response = self.client.patch(self.detail_url(self.cardio), {
-            "name": self.cardio.name, "description": self.cardio.description,
-        }, format="json")
-        self.assertEqual(response.status_code, 200)
-        self.assert_unchanged(self.cardio, before)
-
-    def test_invalid_edit_preserves_timestamp(self):
-        before = self.snapshot(self.cardio)
-        response = self.client.patch(self.detail_url(self.cardio), {
-            "name": self.radio.name,
-        }, format="json")
-        self.assertEqual(response.status_code, 400)
-        self.assert_unchanged(self.cardio, before)
-
-    def test_edit_inactive_department_is_rejected(self):
-        before = self.snapshot(self.inactive)
-        response = self.client.patch(self.detail_url(self.inactive), {
-            "name": "New name",
-        }, format="json")
-        self.assertEqual(response.status_code, 409)
-        self.assert_unchanged(self.inactive, before)
-
-    def test_read_only_timestamps_and_settings_cannot_be_patched(self):
-        before = self.snapshot(self.cardio)
-        response = self.client.patch(self.detail_url(self.cardio), {
-            "created_at": "2000-01-01T00:00:00Z",
-            "updated_at": "2000-01-01T00:00:00Z",
-            "administrator": self.doctor.pk,
-            "is_active": False, "accepts_new_tasks": False,
-        }, format="json")
-        self.assertEqual(response.status_code, 200)
-        self.assert_unchanged(self.cardio, before)
-
-    def test_deactivation_updates_timestamp(self):
-        before = self.snapshot(self.cardio)
-        response = self.client.post(self.action_url(self.cardio, "deactivate"))
-        self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before)
-        self.assertFalse(self.cardio.is_active)
-
-    def test_activation_updates_timestamp(self):
-        before = self.snapshot(self.inactive)
-        response = self.client.post(self.action_url(self.inactive, "activate"))
-        self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.inactive, before)
-        self.assertTrue(self.inactive.is_active)
-
-    def test_repeated_deactivation_preserves_timestamp(self):
-        before = self.snapshot(self.inactive)
-        response = self.client.post(self.action_url(self.inactive, "deactivate"))
-        self.assertEqual(response.status_code, 409)
-        self.assert_unchanged(self.inactive, before)
-
-    def test_repeated_activation_preserves_timestamp(self):
-        before = self.snapshot(self.cardio)
-        response = self.client.post(self.action_url(self.cardio, "activate"))
-        self.assertEqual(response.status_code, 409)
-        self.assert_unchanged(self.cardio, before)
-
-    def test_pause_task_acceptance_updates_timestamp(self):
-        self.client.force_authenticate(user=self.admin)
-        before = self.snapshot(self.cardio)
-        response = self.client.patch(self.action_url(self.cardio, "task-acceptance"), {
-            "accepts_new_tasks": False,
-        }, format="json")
-        self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before)
-        self.assertFalse(self.cardio.accepts_new_tasks)
-        self.assertTrue(self.cardio.is_active)
-        self.assert_department_data(response.data, self.cardio, self.admin)
-
-    def test_resume_task_acceptance_updates_timestamp(self):
-        Department.objects.filter(pk=self.cardio.pk).update(accepts_new_tasks=False)
-        before = self.snapshot(self.cardio)
-        response = self.client.patch(self.action_url(self.cardio, "task-acceptance"), {
-            "accepts_new_tasks": True,
-        }, format="json")
-        self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before)
-        self.assertTrue(self.cardio.accepts_new_tasks)
-
-    def test_unchanged_task_acceptance_preserves_timestamp(self):
-        before = self.snapshot(self.cardio)
-        response = self.client.patch(self.action_url(self.cardio, "task-acceptance"), {
-            "accepts_new_tasks": True,
-        }, format="json")
-        self.assertEqual(response.status_code, 200)
-        self.assert_unchanged(self.cardio, before)
-
-    def test_invalid_task_acceptance_preserves_timestamp(self):
-        before = self.snapshot(self.cardio)
-        response = self.client.patch(self.action_url(self.cardio, "task-acceptance"), {
-            "accepts_new_tasks": "false",
-        }, format="json")
-        self.assertEqual(response.status_code, 400)
-        self.assert_unchanged(self.cardio, before)
-
-    def test_inactive_department_task_acceptance_rejected(self):
-        before = self.snapshot(self.inactive)
-        response = self.client.patch(self.action_url(self.inactive, "task-acceptance"), {
-            "accepts_new_tasks": False,
-        }, format="json")
-        self.assertEqual(response.status_code, 409)
-        self.assert_unchanged(self.inactive, before)
 
     def test_transfer_to_existing_member_updates_timestamp_and_leader(self):
         self.client.force_authenticate(user=self.admin)
@@ -487,48 +398,6 @@ class DepartmentModificationPermissionTests(DepartmentsAPITestData):
             department_id=response.data["id"], user=self.unassigned, role=self.admin_role,
         ).exists())
 
-    def test_non_superusers_cannot_edit_department_information(self):
-        before = self.snapshot(self.cardio)
-        users = (self.nurse, self.doctor, self.admin)
-        index = 0
-        while index < len(users):
-            with self.subTest(user=users[index].email):
-                self.client.force_authenticate(user=users[index])
-                response = self.client.patch(self.detail_url(self.cardio), {
-                    "name": "Unauthorized name",
-                }, format="json")
-                self.assertEqual(response.status_code, 403)
-                self.assert_unchanged(self.cardio, before)
-            index += 1
-
-    def test_non_superusers_cannot_activate_or_deactivate(self):
-        active_before = self.snapshot(self.cardio)
-        inactive_before = self.snapshot(self.inactive)
-        users = (self.nurse, self.doctor, self.admin)
-        index = 0
-        while index < len(users):
-            with self.subTest(user=users[index].email):
-                self.client.force_authenticate(user=users[index])
-                self.assertEqual(self.client.post(self.action_url(self.cardio, "deactivate")).status_code, 403)
-                self.assertEqual(self.client.post(self.action_url(self.inactive, "activate")).status_code, 403)
-                self.assert_unchanged(self.cardio, active_before)
-                self.assert_unchanged(self.inactive, inactive_before)
-            index += 1
-
-    def test_unauthorized_users_cannot_change_task_acceptance(self):
-        before = self.snapshot(self.cardio)
-        users = (self.nurse, self.doctor, self.radio_admin)
-        index = 0
-        while index < len(users):
-            with self.subTest(user=users[index].email):
-                self.client.force_authenticate(user=users[index])
-                response = self.client.patch(self.action_url(self.cardio, "task-acceptance"), {
-                    "accepts_new_tasks": False,
-                }, format="json")
-                self.assertEqual(response.status_code, 403)
-                self.assert_unchanged(self.cardio, before)
-            index += 1
-
     def test_unauthorized_users_cannot_transfer_administrator(self):
         before = self.snapshot(self.cardio)
         users = (self.nurse, self.doctor, self.radio_admin)
@@ -550,39 +419,6 @@ class DepartmentGovernanceSafeguardTests(DepartmentsAPITestData):
     def setUp(self):
         self.client.force_authenticate(user=self.superuser)
         self.make_old_timestamp(self.cardio)
-
-    def test_open_case_prevents_department_deactivation(self):
-        self.create_case(self.cardio, self.admin)
-        before = self.snapshot(self.cardio)
-        response = self.client.post(self.action_url(self.cardio, "deactivate"))
-        self.assertEqual(response.status_code, 409)
-        self.assert_unchanged(self.cardio, before)
-
-    def test_unfinished_incoming_task_prevents_department_deactivation(self):
-        case = self.create_case(self.radio, self.radio_admin)
-        self.create_task(case, self.cardio, self.radio_admin, self.nurse, Task.Status.ASSIGNED)
-        before = self.snapshot(self.cardio)
-        response = self.client.post(self.action_url(self.cardio, "deactivate"))
-        self.assertEqual(response.status_code, 409)
-        self.assert_unchanged(self.cardio, before)
-
-    def test_unfinished_outgoing_task_prevents_deactivation_even_if_case_closed(self):
-        case = self.create_case(self.cardio, self.admin, Case.Status.CLOSED)
-        self.create_task(case, self.radio, self.admin, self.doctor, Task.Status.IN_PROGRESS)
-        before = self.snapshot(self.cardio)
-        response = self.client.post(self.action_url(self.cardio, "deactivate"))
-        self.assertEqual(response.status_code, 409)
-        self.assert_unchanged(self.cardio, before)
-
-    def test_terminal_incoming_tasks_do_not_prevent_deactivation(self):
-        case = self.create_case(self.radio, self.radio_admin)
-        self.create_task(case, self.cardio, self.radio_admin, self.nurse, Task.Status.COMPLETED)
-        self.create_task(case, self.cardio, self.radio_admin, self.nurse, Task.Status.CANCELLED)
-        before = self.snapshot(self.cardio)
-        response = self.client.post(self.action_url(self.cardio, "deactivate"))
-        self.assertEqual(response.status_code, 200)
-        self.assert_updated(self.cardio, before)
-        self.assertFalse(self.cardio.is_active)
 
     def assert_membership_removal_blocked(self, membership):
         before = self.snapshot(self.cardio)
