@@ -420,6 +420,7 @@ def can_cancel_task(user, task):
             user,
             task
         )
+        and not task.blockers.filter(status="open").exists()
     )
 
 def can_view_blocker(user, blocker):
@@ -468,13 +469,6 @@ def can_assign_blocker_resolution_task(
     )
 
 def can_resolve_blocker(user, blocker):
-    """
-    Only the eligible current task assignee can resolve
-    an open blocker on a blocked task.
-
-    If a resolution task exists, it must be completed
-    or cancelled before the blocker can be resolved.
-    """
 
     if blocker is None:
         return False
@@ -483,15 +477,8 @@ def can_resolve_blocker(user, blocker):
 
     return (
         blocker.status == blocker.Status.OPEN
-        and task.status == task.Status.BLOCKED
+        and task.status == Task.Status.BLOCKED
         and _is_eligible_current_assignee(user, task)
-        and (
-            blocker.resolution_task_id is None
-            or blocker.resolution_task.status in (
-                Task.Status.COMPLETED,
-                Task.Status.CANCELLED
-            )
-        )
     )
 
 def _requires_task_recovery(user, department):
@@ -587,6 +574,10 @@ def can_exceptionally_cancel_task(user, task, reason):
 
     if not isinstance(reason, str) or not reason.strip():
         return False
+
+    if task.blockers.filter(status="open").exists():
+        return False
+
 
     return True
 

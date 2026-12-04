@@ -1,5 +1,6 @@
 from rest_framework import serializers
-from .models import Case, Task
+from .models import Case, Task, Blocker
+from accounts.permissions import can_resolve_blocker
 
 
 
@@ -156,3 +157,45 @@ class TaskExceptionalReassignSerializer(TaskReassignSerializer):
 
 class TaskExceptionalCancelSerializer(serializers.Serializer):
     reason = serializers.CharField(required=True,allow_blank=False)
+
+
+class BlockerSerializer(serializers.ModelSerializer):
+
+    can_resolve = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Blocker
+
+        fields = [
+            "id",
+            "task",
+            "reason",
+            "description",
+            "status",
+            "reported_by",
+            "reported_at",
+            "resolved_by",
+            "resolved_at",
+            "can_resolve",
+        ]
+
+        read_only_fields = fields
+
+    def get_can_resolve(self, obj):
+        request = self.context.get("request")
+
+        if request is None:
+            return False
+
+        return can_resolve_blocker(request.user, obj)
+
+
+class ReportBlockerSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Blocker
+
+        fields = [
+            "reason",
+            "description",
+        ]

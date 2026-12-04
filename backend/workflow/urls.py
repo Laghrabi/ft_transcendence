@@ -10,7 +10,10 @@ from .views import(
         TaskCancelAPIView,
         TaskReassignAPIView,
         TaskExceptionalReassignAPIView,
-        TaskExceptionalCancelAPIView
+        TaskExceptionalCancelAPIView,
+        TaskBlockerListCreateView,
+        BlockerDetailView,
+        BlockerResolveView,
     )
 
 urlpatterns = [
@@ -25,4 +28,7 @@ urlpatterns = [
     path("tasks/<int:task_id>/reassign/",TaskReassignAPIView.as_view(),name="task-reassign"),
     path("tasks/<int:task_id>/exceptional-reassign/",TaskExceptionalReassignAPIView.as_view(),name="task-exceptional-reassign"),
     path("tasks/<int:task_id>/exceptional-cancel/",TaskExceptionalCancelAPIView.as_view(),name="task-exceptional-cancel"),
+    path("tasks/<int:task_id>/blockers/",TaskBlockerListCreateView.as_view(),name="task-blocker-list-create"),
+    path("blockers/<int:blocker_id>/",BlockerDetailView.as_view(),name="blocker-detail"),
+    path("blockers/<int:blocker_id>/resolve/",BlockerResolveView.as_view(),name="blocker-resolve"),
 ]

@@ -14,7 +14,9 @@ from .serializers import (
     TaskUpdateSerializer,
     TaskReassignSerializer,
     TaskExceptionalReassignSerializer,
-    TaskExceptionalCancelSerializer
+    TaskExceptionalCancelSerializer,
+    BlockerSerializer,
+    ReportBlockerSerializer
 )
 
 from .services import create_case, create_task
@@ -31,6 +33,10 @@ from .services import(
     reassign_task,
     exceptionally_reassign_task,
     exceptionally_cancel_task,
+    report_blocker,
+    list_task_blockers,
+    get_blocker_details,
+    resolve_blocker
 )
 
 
@@ -177,3 +183,46 @@ class TaskExceptionalCancelAPIView(APIView):
         return Response(TaskSerializer(task).data, status=status.HTTP_200_OK)
 
 
+class TaskBlockerListCreateView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def get(self, request, task_id):
+
+        blockers = list_task_blockers(user=request.user,task_id=task_id)
+        serializer = BlockerSerializer(blockers,many=True, context={"request": request})
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request, task_id):
+
+        serializer = ReportBlockerSerializer(data=request.data)
+        
+        serializer.is_valid(raise_exception=True)
+
+        blocker = report_blocker(user=request.user, task_id=task_id, **serializer.validated_data)
+        response_serializer = BlockerSerializer(blocker,context={"request": request})
+
+        return Response(response_serializer.data,status=status.HTTP_201_CREATED)
+
+class BlockerDetailView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def get(self, request, blocker_id):
+
+        blocker = get_blocker_details(user=request.user,blocker_id=blocker_id)
+        serializer = BlockerSerializer(blocker,context={"request": request})
+
+        return Response(serializer.data,status=status.HTTP_200_OK)
+
+class BlockerResolveView(APIView):
+
+    permission_classes = [IsAuthenticated, IsApprovedUser]
+
+    def post(self, request, blocker_id):
+
+        blocker = resolve_blocker(user=request.user,blocker_id=blocker_id)
+        serializer = BlockerSerializer(blocker,context={"request": request})
+
+        return Response(serializer.data,status=status.HTTP_200_OK)
