@@ -3,6 +3,7 @@ import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
+import TaskBlockers from "../../components/cases/TaskBlockers";
 import { EditTaskForm, ReassignTaskForm } from "../../components/cases/WorkflowForms";
 import {
   completeTask, getTasks, isUnfinished, reassignTask, startTask, taskStatuses, updateTask, workflowMemberships,
@@ -86,10 +87,12 @@ export default function MyTasks() {
     setSuccess("");
     setError("");
     try {
-      const updated = await action(task.id);
-      setTasks((current) => updated.current_assignee === profile.id
-        ? current.map((item) => item.id === updated.id ? updated : item)
-        : current.filter((item) => item.id !== updated.id));
+      const updated = await action(task?.id);
+      if (task) {
+        setTasks((current) => updated.current_assignee === profile.id
+          ? current.map((item) => item.id === updated.id ? updated : item)
+          : current.filter((item) => item.id !== updated.id));
+      }
       setSuccess(message);
       refreshTasks();
       return true;
@@ -242,6 +245,8 @@ export default function MyTasks() {
                             onClick={() => changeTask(task, completeTask, "Task completed.")}>Complete task</button>
                         )}
                       </div>
+                      <TaskBlockers task={task} canAct={canAct} disabled={saving || loading} refresh={refresh}
+                        onSave={(action, message) => changeTask(null, action, message)} />
                       {canAct && isUnfinished(task) && (
                         <>
                           <EditTaskForm task={task} disabled={saving || loading}

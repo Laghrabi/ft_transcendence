@@ -8,7 +8,7 @@ function isFormValid(form) {
     Array.from(form.querySelectorAll("[required]")).every((field) => field.value.trim() !== "");
 }
 
-function WorkflowForm({ label, subject, disabled, onSave, children }) {
+export function WorkflowForm({ label, subject, disabled, onSave, children }) {
   const [open, setOpen] = useState(false);
   const [valid, setValid] = useState(false);
   const formId = useId();

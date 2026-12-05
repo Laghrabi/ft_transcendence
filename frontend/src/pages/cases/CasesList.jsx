@@ -4,6 +4,7 @@ import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
+import TaskBlockers from "../../components/cases/TaskBlockers";
 import { EditCaseForm, ReassignTaskForm } from "../../components/cases/WorkflowForms";
 import { closeCase, getCase, getCases, updateCase } from "../../api/cases";
 import {
@@ -70,7 +71,7 @@ export default function CasesList() {
     if (selectedId === null) return;
     const controller = new AbortController();
     getCase(selectedId, { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setDetails({ data }); })
+      .then((data) => { if (!controller.signal.aborted) setDetails({ data, refresh }); })
       .catch((error) => { if (!controller.signal.aborted) setDetails({ error: error.message }); });
     return () => controller.abort();
   }, [selectedId, refresh]);
@@ -118,15 +119,17 @@ export default function CasesList() {
     setRefresh((version) => version + 1);
   }
 
-  async function save(action, message, confirmation) {
-    if (busy.current || (confirmation && !window.confirm(confirmation))) return;
+  async function save(action, message, confirmation, keepDetails = false) {
+    if (busy.current || details?.refresh !== refresh || (confirmation && !window.confirm(confirmation))) return;
     busy.current = true;
     setSaving(true);
     setFeedback(null);
     try {
       await action();
       setFeedback({ message });
-      reload();
+      if (keepDetails) setRefresh((version) => version + 1);
+      else reload();
+      return true;
     } catch (error) {
       setFeedback({ error: error.message });
     } finally {
@@ -281,13 +284,12 @@ export default function CasesList() {
                                               Assignee: {assigneeName || `User #${task.current_assignee}`} · Department: {assignedDepartment?.name ?? `Department #${task.assigned_department}`}
                                               {task.due_at && ` · Due ${new Date(task.due_at).toLocaleString()}`}
                                             </p>
-                                            {isOriginalAssigner && isUnfinished(task) && (
-                                              <button type="button" className="cf-small-button" disabled={saving}
-                                                aria-label={`Cancel task: ${task.title}`}
-                                                onClick={() => save(() => cancelTask(task.id), "Task cancelled.", "Cancel this task?")}>
-                                                Cancel task
-                                              </button>
-                                            )}
+                                            <TaskBlockers task={task} caseStatus={record.status} canAct={isCurrentAssignee}
+                                              disabled={saving || details.refresh !== refresh} refresh={refresh}
+                                              onSave={(action, message) => save(action, message, undefined, true)}
+                                              onCancel={isOriginalAssigner
+                                                ? () => save(() => cancelTask(task.id), "Task cancelled.", "Cancel this task?")
+                                                : undefined} />
                                             {isUnfinished(task) && (isOriginalAssigner || isCurrentAssignee) && (
                                               <ReassignTaskForm task={task} departments={destinations} disabled={saving}
                                                 onSave={(body) => save(() => reassignTask(task.id, body), "Task reassigned.")} />
