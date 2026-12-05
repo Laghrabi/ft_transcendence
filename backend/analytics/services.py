@@ -24,18 +24,15 @@ def get_analytics_scope(user):
     return cases, tasks, departments
 
 
-def get_analytics_summary(department_id=None, start_date=None, end_date=None):
+def get_analytics_summary(user, department_id=None, start_date=None, end_date=None):
+
+    cases, tasks, _ = get_analytics_scope(user)
 
     if department_id is not None:
-        cases = Case.objects.filter(lead_department_id=department_id)
-        tasks = Task.objects.filter(assigned_department_id=department_id)
-        blockers = Blocker.objects.filter(
-            task__assigned_department_id=department_id
-        )
-    else:
-        cases = Case.objects.all()
-        tasks = Task.objects.all()
-        blockers = Blocker.objects.all()
+        cases = cases.filter(lead_department_id=department_id)
+        tasks = tasks.filter(assigned_department_id=department_id)
+
+    blockers = Blocker.objects.filter(task__in=tasks)
 
     if start_date is not None:
         cases = cases.filter(created_at__date__gte=start_date)
@@ -49,14 +46,8 @@ def get_analytics_summary(department_id=None, start_date=None, end_date=None):
 
     total_cases = cases.count()
     closed_cases = cases.filter(status=Case.Status.CLOSED).count()
-
-    active_tasks = tasks.filter(
-        status__in=Task.ACTIVE_STATUSES
-    ).count()
-
-    open_blockers = blockers.filter(
-        status=Blocker.Status.OPEN
-    ).count()
+    active_tasks = tasks.filter(status__in=Task.ACTIVE_STATUSES).count()
+    open_blockers = blockers.filter(status=Blocker.Status.OPEN).count()
 
     if total_cases > 0:
         closure_rate = round((closed_cases / total_cases) * 100, 2)
@@ -156,7 +147,7 @@ def get_dashboard_summary(user):
         "blocked_or_overdue": blocked_or_overdue
     }
 
-    summary["attention_tasks"] = get_attention_tasks(tasks)
+    summary["attention_tasks"] = get_attention_tasks(tasks, user)
     summary["assigned_tasks"] = get_assigned_tasks(user, tasks)
     summary["department_workload"] = get_department_workload(departments, tasks)
     return summary
@@ -228,8 +219,10 @@ def get_department_bottlenecks(department_id=None, tasks=None):
     }
     
 
-def get_attention_tasks(tasks):
-    
+def get_attention_tasks(tasks, user):
+    if not can_view_hospital_analytics(user):
+        tasks = tasks.filter(current_assignee=user)
+        
     tasks = tasks.filter(status__in=Task.ACTIVE_STATUSES)
     tasks = tasks.filter(Q(case__priority__in=["high", "urgent"]) | Q(status=Task.Status.BLOCKED) | Q(due_at__lt=timezone.now()))
     tasks = tasks.order_by("due_at")[:5]
@@ -242,7 +235,7 @@ def get_attention_tasks(tasks):
     ))
 
 def get_assigned_tasks(user, tasks):
-    tasks = tasks.filter(original_assigner=user)
+    tasks = tasks.filter(original_assigner=user, status__in=Task.ACTIVE_STATUSES)
     tasks = tasks.order_by("-created_at")[:5]
     
     return list(tasks.values(

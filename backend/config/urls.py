@@ -23,5 +23,6 @@ urlpatterns = [
     path("api/auth/", include("organizations.urls")),
     path('api/', include('collaboration.urls')),
     path("api/analytics/", include("analytics.urls")),
+    path("api/", include("workflow.urls")),
     
 ]

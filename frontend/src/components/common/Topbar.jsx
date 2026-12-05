@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { getCurrentUser } from "../../api/auth";
 import "../../styles/Common.css";
 
-export default function Topbar({ children }) {
+export default function Topbar({ children, onProfileLoaded }) {
   const [profile, setProfile] = useState(null);
   const [profileMessage, setProfileMessage] = useState("Loading profile…");
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
-
     async function loadProfile() {
       try {
         const user = await getCurrentUser();
@@ -18,20 +17,21 @@ export default function Topbar({ children }) {
         }
         if (active) {
           setProfile(user);
+          onProfileLoaded?.(user);
           setProfileMessage("");
         }
       } catch {
         if (active) {
           setProfileMessage("Profile unavailable");
+          onProfileLoaded?.(null);
         }
       }
     }
-
     loadProfile();
     return () => {
       active = false;
     };
-  }, []);
+  }, [onProfileLoaded]);
 
   return (
     <header className="cf-topbar">
