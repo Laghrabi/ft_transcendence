@@ -403,3 +403,20 @@
   outline: 2px solid var(--cf-primary);
   outline-offset: 3px;
 }
+
+/* The task-row details element contains the blocker list on both pages. */
+:is(.cf-cases .cases-task-list, .cf-my-tasks .my-tasks-records) > li > details.cases-add-task {
+  margin: 0;
+}
+
+.cf-cases .cases-task-list > li > .cf-small-button + details.cases-add-task,
+.cf-my-tasks .my-tasks-records > li > .my-task-actions:not(:empty) + details.cases-add-task,
+:is(.cf-cases .cases-task-list, .cf-my-tasks .my-tasks-records) > li > details.cases-add-task + div.cases-add-task {
+  margin-top: 12px;
+}
+
+:is(.cf-cases .cases-task-list, .cf-my-tasks .my-tasks-records) > li > details.cases-add-task > * + *,
+:is(.cf-cases .cases-task-list, .cf-my-tasks .my-tasks-records) > li > details.cases-add-task > details > * + *,
+:is(.cf-cases .cases-task-list, .cf-my-tasks .my-tasks-records) > li > details.cases-add-task [role="alert"] + .cf-small-button {
+  margin-top: 10px;
+}
