@@ -8,10 +8,16 @@ from accounts.permissions  import (
     can_complete_task,
     can_update_task,
     can_cancel_task,
-    can_reassign_task
+    can_reassign_task,
+    can_exceptionally_reassign_task,
+    can_exceptionally_cancel_task,
+    can_report_blocker,
+    can_view_task,
+    can_view_blocker,
+    can_resolve_blocker
 )
-from rest_framework.exceptions import PermissionDenied
-from .models import Task, Case
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from .models import Task, Case, Blocker
 from django.db import transaction
 from collaboration.services.events import handle_event
 from django.shortcuts import get_object_or_404
@@ -185,4 +191,140 @@ def reassign_task(user, task_id, data):
     return task
 
 
+
+@transaction.atomic
+def exceptionally_reassign_task(user, task_id, data):
+
+    task = get_object_or_404(Task, id=task_id)
+    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+
+    new_assignee = data["current_assignee"]
+    new_department = data.get("assigned_department",task.assigned_department)
+    reason = data["reason"]
+
+    if not can_exceptionally_reassign_task(user,task,new_assignee,new_department,reason):
+        raise PermissionDenied("You cannot exceptionally reassign this task.")
+
+    task.current_assignee = new_assignee
+    task.assigned_department = new_department
+
+    task.save()
+
+    if new_assignee != user:
+        handle_event(event_type="task.reassigned",recipient=new_assignee,task_id=task.id,case_id=task.case_id)
+
+    return task
+
+@transaction.atomic
+def exceptionally_cancel_task(user, task_id, data):
+
+    task = get_object_or_404(Task, id=task_id)
+    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+
+    reason = data["reason"]
+
+    if not can_exceptionally_cancel_task(user,task,reason):
+        raise PermissionDenied("You cannot exceptionally cancel this task.")
+
+    task.status = Task.Status.CANCELLED
+    task.cancelled_at = timezone.now()
+
+    task.save()
+
+    return task
+
+
+@transaction.atomic
+def report_blocker(*,user, task_id, reason, description=""):
+
+    task = get_object_or_404(Task, id=task_id)
+    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+
+    if case.status != Case.Status.OPEN:
+        raise PermissionDenied("Cannot report a blocker on a closed case.")
+
+    if not can_report_blocker(user, task):
+        raise PermissionDenied("You cannot report a blocker on this task.")
+    blocker = Blocker.objects.create(task=task,reason=reason,description=description,reported_by=user)
+
+    if task.status != Task.Status.BLOCKED:
+        task.previous_status = task.status
+        task.status = Task.Status.BLOCKED
+        task.save()
+
+    if task.original_assigner != user:
+        handle_event(
+            event_type="blocker.reported",
+            recipient=task.original_assigner,
+            task_id=task.id,
+            case_id=case.id,
+            blocker_id=blocker.id
+        )
+
+    return blocker
+
+def list_task_blockers(*, user, task_id):
+
+    task = get_object_or_404(Task, id=task_id)
+
+    if not can_view_task(user, task):
+        raise PermissionDenied("You cannot view this task.")
+
+    return task.blockers.all()
+
+
+def get_blocker_details(*, user, blocker_id):
+
+    blocker = get_object_or_404(Blocker, id=blocker_id)
+
+    if not can_view_blocker(user, blocker):
+        raise PermissionDenied("You cannot view this blocker.")
+
+    return blocker
+
+
+@transaction.atomic
+def resolve_blocker(*, user, blocker_id):
+
+    blocker = get_object_or_404(Blocker, id=blocker_id)
+    case = get_object_or_404(Case.objects.select_for_update(),id=blocker.task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(),id=blocker.task_id,case=case)
+
+    blocker = get_object_or_404(Blocker.objects.select_for_update(),id=blocker_id,task=task)
+
+    if case.status != Case.Status.OPEN:
+        raise PermissionDenied("Cannot resolve a blocker on a closed case.")
+
+    blocker.task = task
+
+    if not can_resolve_blocker(user, blocker):
+        raise PermissionDenied("You cannot resolve this blocker.")
+
+    blocker.status = Blocker.Status.RESOLVED
+    blocker.resolved_by = user
+    blocker.resolved_at = timezone.now()
+    blocker.save()
+
+    if not task.blockers.filter(status=Blocker.Status.OPEN).exists():
+
+        if task.previous_status not in (Task.Status.ASSIGNED,Task.Status.IN_PROGRESS):
+            raise ValidationError("The task has an invalid previous status.")
+
+        task.status = task.previous_status
+        task.previous_status = None
+        task.save()
+
+    if task.original_assigner != user:
+        handle_event(
+            event_type="blocker.resolved",
+            recipient=task.original_assigner,
+            task_id=task.id,
+            case_id=case.id,
+            blocker_id=blocker.id
+        )
+
+    return blocker
 
