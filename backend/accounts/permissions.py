@@ -211,10 +211,23 @@ def _is_active_task(task):
         and task.status in task.ACTIVE_STATUSES
     )
 
+def _get_original_assigner_department_id(task):
+    """
+    Return the department in which the original
+    assigner was authorized to assign the task.
+    """
+
+    source_blocker = getattr(task, "source_blocker", None)
+
+    if source_blocker is not None:
+        return source_blocker.reporter_department_id
+
+    return task.case.lead_department_id
+
 def _is_eligible_original_assigner(user, task):
     """
     Check whether the user is the original assigner
-    and is eligible to act in the case's lead department.
+    and is eligible to act in the relevant department.
     """
 
     return (
@@ -223,7 +236,7 @@ def _is_eligible_original_assigner(user, task):
         and user.pk == task.original_assigner_id
         and _can_participate_in_department(
             user,
-            task.case.lead_department_id
+            _get_original_assigner_department_id(task)
         )
     )
 
@@ -284,20 +297,6 @@ def can_close_case(user, case):
         and not case.tasks.filter(
             status__in=Task.ACTIVE_STATUSES
         ).exists()
-    )
-
-def can_reopen_case(user, case):
-    """
-    Check whether a user can reopen a closed case.
-    """
-
-    return (
-        case is not None
-        and case.status == case.Status.CLOSED
-        and _can_participate_in_department(
-            user,
-            case.lead_department_id
-        )
     )
 
 def can_create_task(user, case, assignee, department):
@@ -421,6 +420,7 @@ def can_cancel_task(user, task):
             user,
             task
         )
+        and not task.blockers.filter(status="open").exists()
     )
 
 def can_view_blocker(user, blocker):
@@ -448,11 +448,27 @@ def can_report_blocker(user, task):
         )
     )
 
+def can_assign_blocker_resolution_task(
+    user,
+    task,
+    resolver_user,
+    resolver_department
+):
+    """
+    Check whether the current task assignee can assign
+    a resolution task to an eligible resolver.
+    """
+
+    return (
+        can_report_blocker(user, task)
+        and task.case.status == task.case.Status.OPEN
+        and can_receive_task_in_department(
+            resolver_user,
+            resolver_department
+        )
+    )
+
 def can_resolve_blocker(user, blocker):
-    """
-    Only the eligible current task assignee
-    can resolve an open blocker on a blocked task.
-    """
 
     if blocker is None:
         return False
@@ -461,12 +477,29 @@ def can_resolve_blocker(user, blocker):
 
     return (
         blocker.status == blocker.Status.OPEN
-        and task.status == task.Status.BLOCKED
-        and _is_eligible_current_assignee(
-            user,
-            task
-        )
+        and task.status == Task.Status.BLOCKED
+        and _is_eligible_current_assignee(user, task)
     )
+
+def _requires_task_recovery(user, department):
+    """
+    Check whether a staff member requires exceptional task
+    recovery due to account deactivation or loss of
+    membership in the relevant department.
+    """
+
+    department_id = _valid_department_id(department)
+
+    if user is None or department_id is None:
+        return False
+
+    if not user.is_active:
+        return True
+
+    return not DepartmentMembership.objects.filter(
+        user=user,
+        department_id=department_id
+    ).exists()
 
 def _can_perform_task_recovery(user, department):
     """
@@ -484,8 +517,9 @@ def can_exceptionally_reassign_task(
     reason
 ):
     """
-    Check whether an administrator can exceptionally
-    reassign a task whose current assignee is deactivated.
+    Check whether a Department Administrator can exceptionally
+    reassign an unfinished task whose current assignee is
+    deactivated or no longer belongs to the assigned department.
     """
 
     if not _is_active_task(task):
@@ -497,7 +531,10 @@ def can_exceptionally_reassign_task(
     ):
         return False
 
-    if task.current_assignee.is_active:
+    if not _requires_task_recovery(
+        task.current_assignee,
+        task.assigned_department_id
+    ):
         return False
 
     if not isinstance(reason, str) or not reason.strip():
@@ -513,24 +550,34 @@ def can_exceptionally_reassign_task(
 
 def can_exceptionally_cancel_task(user, task, reason):
     """
-    Check whether an administrator can exceptionally
-    cancel a task whose original assigner is deactivated.
+    Check whether an Administrator can exceptionally
+    cancel an unfinished task whose original assigner
+    is deactivated or has lost relevant membership.
     """
 
     if not _is_active_task(task):
         return False
 
+    department_id = _get_original_assigner_department_id(task)
+
     if not _can_perform_task_recovery(
         user,
-        task.case.lead_department_id
+        department_id
     ):
         return False
 
-    if task.original_assigner.is_active:
+    if not _requires_task_recovery(
+        task.original_assigner,
+        department_id
+    ):
         return False
 
     if not isinstance(reason, str) or not reason.strip():
         return False
+
+    if task.blockers.filter(status="open").exists():
+        return False
+
 
     return True
 

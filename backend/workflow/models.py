@@ -15,17 +15,23 @@ class Case(models.Model):
     class Status(models.TextChoices):
         OPEN = "open", "Open"
         CLOSED = "closed", "Closed"
+    
+    class Gender(models.TextChoices):
+        MALE = "male", "Male"
+        FEMALE = "female", "Female"
+
+    patient_full_name = models.CharField(max_length=200)
+
+    date_of_birth = models.DateField()
+
+    cni = models.CharField(max_length=30)
 
     title = models.CharField(max_length=200)
+    gender = models.CharField(max_length=10, choices=Gender.choices)
 
-    description = models.TextField(
+    initial_note = models.TextField(
         blank=True,
         default=""
-    )
-
-    case_type = models.CharField(
-        max_length=100,
-        db_index=True
     )
 
     priority = models.CharField(

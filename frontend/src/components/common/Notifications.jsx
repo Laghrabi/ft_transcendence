@@ -144,7 +144,7 @@ export default function Notifications({
           className="cf-notification-panel"
           id="cf-notification-panel"
           aria-labelledby="cf-notification-title"
-          tabIndex={-1}
+          tabIndex={-1}//
         >
           <h3 id="cf-notification-title">
             Notifications

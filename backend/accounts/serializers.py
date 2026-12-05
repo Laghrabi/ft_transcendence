@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import User
@@ -40,7 +41,21 @@ def _has_active_admin_role(user):
 
     return False
 
+class NormalizedEmailField(serializers.EmailField):
+    def to_internal_value(self, data):
+        email = super().to_internal_value(data)
+
+        return User.objects.normalize_email(email.strip())
+
 class RegisterSerializer(serializers.ModelSerializer):
+    email = NormalizedEmailField(
+        max_length=255,
+        validators=[
+            UniqueValidator(
+                queryset=User.objects.all()
+            )
+        ],
+    )
     requested_department = serializers.PrimaryKeyRelatedField(
         queryset=Department.objects.filter(is_active=True),
         required=True,
@@ -252,6 +267,14 @@ class CurrentUserSerializer(StaffDetailsSerializer):
         read_only_fields = fields
 
 class UpdateProfileSerializer(serializers.ModelSerializer):
+    email = NormalizedEmailField(
+        max_length=255,
+        validators=[
+            UniqueValidator(
+                queryset=User.objects.all()
+            )
+        ],
+    )
     class Meta:
         model = User
         fields = [
@@ -265,31 +288,6 @@ class UpdateProfileSerializer(serializers.ModelSerializer):
 class StaffListSerializer(serializers.ModelSerializer):
     """
     Serialize basic information of staff members for the staff directory.
-
-    Includes identification, contact, avatar, and status information.
-    All fields are read-only.
-    """
-    
-    class Meta:
-        model = User
-        fields = [
-            "id",
-            "name",
-            "email",
-            "avatar",
-            "status",
-        ]
-        read_only_fields = fields
-
-class AdminStaffListSerializer(serializers.ModelSerializer):
-    """
-    Serialize staff information for the administrative Users directory.
-
-    Include the staff member's registered profession, department
-    administrator status, and available activation or deactivation
-    actions based on the requesting administrator's permissions.
-    
-    All fields are read-only.
     """
 
     profession = serializers.CharField(
@@ -299,10 +297,7 @@ class AdminStaffListSerializer(serializers.ModelSerializer):
     )
 
     is_department_admin = serializers.SerializerMethodField()
-    can_activate = serializers.SerializerMethodField()
-    can_deactivate = serializers.SerializerMethodField()
-    can_be_department_admin = serializers.SerializerMethodField()
-
+    
     class Meta:
         model = User
         fields = [
@@ -314,14 +309,30 @@ class AdminStaffListSerializer(serializers.ModelSerializer):
             "is_active",
             "profession",
             "is_department_admin",
-            "can_activate",
-            "can_deactivate",
-            "can_be_department_admin",
         ]
         read_only_fields = fields
 
     def get_is_department_admin(self, obj):
         return _has_active_admin_role(obj)
+
+class AdminStaffListSerializer(StaffListSerializer):
+    """
+    Extend the common staff directory information with
+    administrative action permissions.
+    """
+
+    can_activate = serializers.SerializerMethodField()
+    can_deactivate = serializers.SerializerMethodField()
+    can_be_department_admin = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = StaffListSerializer.Meta.fields + [
+            "can_activate",
+            "can_deactivate",
+            "can_be_department_admin",
+        ]
+        read_only_fields = fields
 
     def get_can_be_department_admin(self, obj):
         return can_be_department_admin(obj)

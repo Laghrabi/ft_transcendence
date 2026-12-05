@@ -1,0 +1,98 @@
+.cf-logout-container {
+    margin: 0 16px;
+}
+
+.cf-dashboard .cf-logout-button {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+
+    width: 100%;
+    min-height: 43px;
+    padding: 10px 12px;
+
+    background: transparent;
+    color: var(--cf-text);
+
+    border: none;
+    border-radius: 9px;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.cf-logout-button:hover:not(:disabled) {
+    background: var(--cf-surface-high);
+    color: var(--cf-primary);
+}
+
+.cf-logout-button:focus-visible {
+    outline: 2px solid var(--cf-primary);
+    outline-offset: 2px;
+}
+
+.cf-logout-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.cf-logout-container .cf-logout-error {
+    margin: 8px 12px 0;
+    color: var(--cf-error);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+    .cf-logout-container {
+        margin: 10px;
+    }
+
+    .cf-dashboard .cf-logout-button {
+        justify-content: center;
+        gap: 0;
+        padding: 12px;
+    }
+
+    .cf-logout-label {
+        display: none;
+    }
+
+    .cf-logout-container .cf-logout-error {
+        position: fixed;
+        bottom: 75px;
+        left: 82px;
+
+        max-width: 220px;
+        padding: 12px;
+
+        background: var(--cf-background);
+        border: 1px solid var(--cf-border);
+        border-radius: 9px;
+    }
+}
+
+@media (max-width: 650px) {
+    .cf-sidebar-bottom {
+        flex-shrink: 0;
+    }
+
+    .cf-logout-container {
+        margin: 0 4px;
+    }
+
+    .cf-dashboard .cf-logout-button {
+        width: 40px;
+        padding: 0;
+    }
+
+    .cf-logout-container .cf-logout-error {
+        left: auto;
+        right: 12px;
+    }
+}

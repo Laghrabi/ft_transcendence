@@ -1,8 +1,11 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
+import { completeTask, getTasks, startTask, taskStatuses, workflowMemberships } from "../../api/tasks";
+import { getDepartments } from "../../api/auth";
+import { getMyTasksOverview } from "../../api/workflowAnalytics";
 import "../../styles/Dashboard.css";
 import "../../styles/MyTasks.css";
 
@@ -12,6 +15,86 @@ export default function MyTasks() {
   const [notificationRetry, setNotificationRetry] = useState(0);
   const [readStatus, setReadStatus] = useState({});
 
+  const [profile, setProfile] = useState();
+  const [tasks, setTasks] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [refresh, setRefresh] = useState(0);
+  const [departments, setDepartments] = useState([]);
+  const [success, setSuccess] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
+
+  const [stats, setStats] = useState(null);
+  const [statsMessage, setStatsMessage] = useState("Loading statistics…");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    getMyTasksOverview({ signal })
+      .then((data) => {
+        if (signal.aborted) return;
+        setStats(data);
+        setStatsMessage("");
+      })
+      .catch((error) => { if (!signal.aborted) setStatsMessage(error.message); });
+
+    getTasks({ signal })
+      .then((data) => { if (!signal.aborted) setTasks(data); })
+      .catch((error) => { if (!signal.aborted) setError(error.message); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+
+    return () => controller.abort();
+  }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+    getDepartments().then((data) => {
+      if (active && Array.isArray(data)) setDepartments(data);
+    }).catch(() => { /* Department IDs remain available as a fallback. */ });
+    return () => { active = false; };
+  }, []);
+
+  const memberships = workflowMemberships(profile);
+  const query = search.trim().toLowerCase();
+  const visibleTasks = tasks?.filter((task) =>
+    (!status || task.status === status) &&
+    [task.title, task.description, `#${task.case}`].some((value) => value.toLowerCase().includes(query))
+  ) ?? [];
+  visibleTasks.sort((first, second) => {
+    if (!first.due_at) return second.due_at ? 1 : 0;
+    if (!second.due_at) return -1;
+    return Date.parse(first.due_at) - Date.parse(second.due_at);
+  });
+
+  function refreshTasks() {
+    setError("");
+    setLoading(true);
+    setRefresh((version) => version + 1);
+  }
+
+  async function changeTask(task, action, message) {
+    if (busy.current || loading) return;
+    busy.current = true;
+    setSaving(true);
+    setSuccess("");
+    setError("");
+    try {
+      const updated = await action(task.id);
+      setTasks((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setSuccess(message);
+      refreshTasks();
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+
   const notificationButton = useRef(null);
 
   function retryNotifications() {
@@ -19,15 +102,12 @@ export default function MyTasks() {
     setNotificationRetry((attempt) => attempt + 1);
   }
 
-  // TODO: Get my tasks and statistics from the backend.
-  // TODO: Connect filters and task actions when APIs are ready.
-
   return (
     <div className="cf-dashboard cf-my-tasks">
       <Sidebar />
 
       <div className="cf-page">
-        <Topbar>
+        <Topbar onProfileLoaded={setProfile}>
           <Notifications
             showNotifications={showNotifications}
             setShowNotifications={setShowNotifications}
@@ -42,189 +122,127 @@ export default function MyTasks() {
         </Topbar>
 
         <main className="cf-main my-tasks-main">
-
-          <section className="my-tasks-hero">
-            <div>
-              <div className="my-tasks-eyebrow">
-                <span className="material-symbols-outlined">
-                  assignment_turned_in
-                </span>
-                Individual Workstream
-              </div>
-
-              <h1>My Operational Tasks</h1>
-
-              <p>
-                Personal assignment queue sorted by operational
-                urgency and handoff deadlines.
-              </p>
-            </div>
-
-            <div className="my-tasks-hero-actions">
-              <div className="my-tasks-account">
-                <span className="material-symbols-outlined">
-                  person
-                </span>
-
-                <div>
-                  <strong>My assignments</strong>
-                  <small>Task data unavailable</small>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="cf-button cf-button-primary"
-                disabled
-              >
-                <span className="material-symbols-outlined">
-                  checklist
-                </span>
-                Batch Triage
-              </button>
-            </div>
-          </section>
-
-          <section className="my-tasks-stats">
+          <section
+            className="my-tasks-stats"
+            aria-label="Task statistics"
+          >
             <StatCard
               label="DUE TODAY"
               icon="schedule"
               color="green"
-              value="—"
-              description="Tasks scheduled"
-            />
-
-            <StatCard
-              label="URGENT / FAST TRACK"
-              icon="priority_high"
-              color="amber"
-              value="—"
-              description="Critical handoffs"
-              warning
+              value={stats?.due_today ?? "—"}
+              description={statsMessage || "Tasks scheduled"}
             />
 
             <StatCard
               label="IN PROGRESS"
               icon="autorenew"
               color="beige"
-              value="—"
-              description="Actively executing"
+              value={stats?.in_progress ?? "—"}
+              description={statsMessage || "Actively executing"}
             />
 
             <StatCard
-              label="BLOCKED"
-              icon="pause_circle"
+              label="BLOCKED TASKS"
+              icon="error_outline"
               color="amber"
-              value="—"
-              description="Dependency pause"
+              value={stats?.blocked_tasks ?? "—"}
+              description={statsMessage || "Dependency pause"}
+              warning
             />
 
             <StatCard
-              label="RESOLVED TODAY"
+              label="COMPLETED TODAY"
               icon="task_alt"
               color="green"
-              value="—"
-              description="Handoffs finalized"
+              value={stats?.completed_today ?? "—"}
+              description={statsMessage || "Tasks completed"}
             />
           </section>
 
-          <section className="my-tasks-cadence">
-            <span className="material-symbols-outlined">
-              swap_calls
-            </span>
-
-            <div>
-              <h2>Dispatch Cadence</h2>
-              <p>Average queue handoff turnaround unavailable.</p>
-            </div>
-          </section>
-
+          <h1>My Tasks</h1>
+          {success && <p role="status">{success}</p>}
           <section
             className="my-tasks-filters"
             aria-label="Task filters"
           >
             <div className="my-tasks-search">
-              <span className="material-symbols-outlined">
+              <span
+                className="material-symbols-outlined"
+                aria-hidden="true"
+              >
                 search
               </span>
 
               <input
                 type="search"
-                placeholder="Filter by task name or case ID..."
+                placeholder="Search by task name, case ID, or keyword..."
                 aria-label="Search tasks"
-                disabled
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
               />
             </div>
 
-            <select aria-label="Sort tasks" disabled>
-              <option>Sort: Deadline</option>
-            </select>
-
-            <select aria-label="Filter by department" disabled>
-              <option>All Departments</option>
-            </select>
-
-            <select aria-label="Filter by status" disabled>
-              <option>All Active Tasks</option>
+            <select aria-label="Filter by status" value={status}
+              onChange={(event) => setStatus(event.target.value)}>
+              <option value="">All statuses</option>
+              {Object.entries(taskStatuses).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
             </select>
 
             <button
               type="button"
-              aria-label="Reset filters"
-              disabled
+              aria-label="Refresh tasks"
+              disabled={loading || saving}
+              onClick={refreshTasks}
             >
-              <span className="material-symbols-outlined">
-                restart_alt
+              <span
+                className="material-symbols-outlined"
+                aria-hidden="true"
+              >
+                refresh
               </span>
             </button>
           </section>
 
-          <section
-            className="my-tasks-queue"
-            aria-label="Assigned tasks"
-          >
-            <span className="material-symbols-outlined">
-              assignment
-            </span>
-
-            <h2>Task Queue Unavailable</h2>
-
-            <p>
-              Assigned tasks will appear here when task data
-              becomes available.
-            </p>
+          <section className="my-tasks-list" aria-label="Assigned tasks, earliest deadline first">
+            {loading && <p role="status">Loading tasks…</p>}
+            {saving && <p role="status">Saving task…</p>}
+            {error && <p role="alert">{error}</p>}
+            {visibleTasks.length > 0 ? (
+              <ul className="my-tasks-records">
+                {visibleTasks.map((task) => {
+                  const department = departments.find(({ id }) => id === task.assigned_department);
+                  const canAct = profile?.id === task.current_assignee &&
+                    memberships.some((membership) => membership.department_id === task.assigned_department);
+                  return (
+                    <li key={task.id}>
+                      <h2>{task.title}</h2>
+                      <p>Case #{task.case} · {department?.name ?? `Department #${task.assigned_department}`} · {taskStatuses[task.status]}</p>
+                      <p>{task.due_at ? `Due ${new Date(task.due_at).toLocaleString()}` : "No deadline"}
+                        {task.is_overdue && " · Overdue"}</p>
+                      {task.description && <p>{task.description}</p>}
+                      <div className="my-task-actions">
+                        {canAct && task.status === "assigned" && (
+                          <button type="button" className="cf-small-button" disabled={saving || loading}
+                            aria-label={`Start task: ${task.title}`}
+                            onClick={() => changeTask(task, startTask, "Task started.")}>Start task</button>
+                        )}
+                        {canAct && ["assigned", "in_progress"].includes(task.status) && (
+                          <button type="button" className="cf-small-button" disabled={saving || loading}
+                            aria-label={`Complete task: ${task.title}`}
+                            onClick={() => changeTask(task, completeTask, "Task completed.")}>Complete task</button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : tasks && !loading && <p className="my-tasks-queue" role="status">
+              {tasks.length ? "No tasks match these filters." : "No tasks are assigned to you."}
+            </p>}
           </section>
-
-          <div className="my-tasks-pagination">
-            <p>Task data unavailable</p>
-
-            <div>
-              <button type="button" disabled>
-                Previous
-              </button>
-
-              <button type="button" disabled>
-                Next
-              </button>
-            </div>
-          </div>
-
-          <section className="my-tasks-safety">
-            <span className="material-symbols-outlined">
-              verified_user
-            </span>
-
-            <div>
-              <h2>Operational Safety &amp; Protocol Notice</h2>
-
-              <p>
-                Never mark physical transfers ready without
-                physical confirmation. Verify task requirements
-                before marking a task as complete.
-              </p>
-            </div>
-          </section>
-
         </main>
       </div>
     </div>

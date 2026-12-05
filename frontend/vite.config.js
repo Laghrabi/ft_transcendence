@@ -1,4 +1,3 @@
-
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -9,12 +8,12 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: "https://localhost",
+        target: "https://localhost:8443",
         changeOrigin: true,
         secure: false,
       },
       '/ws': {
-        target: "https://localhost",
+        target: "https://localhost:8443",
         changeOrigin: true,
         secure: false,
         ws: true,
