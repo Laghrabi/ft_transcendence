@@ -4,9 +4,10 @@ import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
-import { closeCase, getCase, getCases } from "../../api/cases";
+import { EditCaseForm, ReassignTaskForm } from "../../components/cases/WorkflowForms";
+import { closeCase, getCase, getCases, updateCase } from "../../api/cases";
 import {
-  cancelTask, createTask, getAssignableStaff, isUnfinished,
+  cancelTask, createTask, getAssignableStaff, isUnfinished, reassignTask,
   taskPayload, taskStatuses, workflowMemberships,
 } from "../../api/tasks";
 import { getDepartments } from "../../api/auth";
@@ -222,12 +223,13 @@ export default function CasesList() {
                 <tbody>
                   {matches.map((item) => {
                     const expanded = selectedId === item.id;
+                    const leadDepartment = departments?.data?.find(({ id }) => id === item.lead_department)?.name ??
+                      `Department #${item.lead_department}`;
                     return (
                       <Fragment key={item.id}>
                         <tr className={expanded ? "cases-selected" : undefined}>
                           <th scope="row">#{item.id} · {item.title}</th>
-                          <td>{departments?.data?.find(({ id }) => id === item.lead_department)?.name ??
-                            `Department #${item.lead_department}`}</td>
+                          <td>{leadDepartment}</td>
                           <td>{item.status === "open" ? "Open" : "Closed"}</td>
                           <td>{priorities[item.priority]}</td>
                           <td>
@@ -254,23 +256,47 @@ export default function CasesList() {
                                 {saving && <p role="status">Saving…</p>}
                                 {record && (
                                   <>
-                                    <p>Patient: {record.patient_full_name} · {record.status === "open" ? "Open" : "Closed"}</p>
+                                    <h3>Case information</h3>
+                                    <p>Patient: {record.patient_full_name} · Status: {record.status === "open" ? "Open" : "Closed"}</p>
+                                    <p>Lead department: {leadDepartment} · Priority: {priorities[record.priority]}</p>
+                                    {canManage && (
+                                      <EditCaseForm record={record} priorities={priorities} disabled={saving}
+                                        onSave={(body) => save(() => updateCase(record.id, body), "Case updated.")} />
+                                    )}
                                     <h3>Associated tasks</h3>
                                     {!record.tasks.length && <p>No tasks for this case.</p>}
                                     <ul className="cases-task-list">
-                                      {record.tasks.map((task) => (
-                                        <li key={task.id}>
-                                          {task.title} · {taskStatuses[task.status]}
-                                          {inLeadDepartment && task.original_assigner === profile?.id && isUnfinished(task) && (
-                                            <button type="button" className="cf-small-button" disabled={saving}
-                                              aria-label={`Cancel task: ${task.title}`}
-                                              onClick={() => save(() => cancelTask(task.id), "Task cancelled.", "Cancel this task?")}>
-                                              Cancel task
-                                            </button>
-                                          )}
-                                        </li>
-                                      ))}
+                                      {record.tasks.map((task) => {
+                                        const isOriginalAssigner = inLeadDepartment && task.original_assigner === profile?.id;
+                                        const isCurrentAssignee = task.current_assignee === profile?.id &&
+                                          memberships.some(({ department_id }) => department_id === task.assigned_department);
+                                        const assignedDepartment = departments?.data?.find(({ id }) => id === task.assigned_department);
+                                        const assigneeName = task.current_assignee === profile?.id
+                                          ? profile.name
+                                          : staffOptions.find(({ user }) => user === task.current_assignee)?.user_name;
+                                        return (
+                                          <li key={task.id}>
+                                            {task.title} · {taskStatuses[task.status]}
+                                            <p>
+                                              Assignee: {assigneeName || `User #${task.current_assignee}`} · Department: {assignedDepartment?.name ?? `Department #${task.assigned_department}`}
+                                              {task.due_at && ` · Due ${new Date(task.due_at).toLocaleString()}`}
+                                            </p>
+                                            {isOriginalAssigner && isUnfinished(task) && (
+                                              <button type="button" className="cf-small-button" disabled={saving}
+                                                aria-label={`Cancel task: ${task.title}`}
+                                                onClick={() => save(() => cancelTask(task.id), "Task cancelled.", "Cancel this task?")}>
+                                                Cancel task
+                                              </button>
+                                            )}
+                                            {isUnfinished(task) && (isOriginalAssigner || isCurrentAssignee) && (
+                                              <ReassignTaskForm task={task} departments={destinations} disabled={saving}
+                                                onSave={(body) => save(() => reassignTask(task.id, body), "Task reassigned.")} />
+                                            )}
+                                          </li>
+                                        );
+                                      })}
                                     </ul>
+                                    {canManage && <h3>Case management</h3>}
                                     {canManage && !record.tasks.some(isUnfinished) && (
                                       <button type="button" className="cf-small-button" disabled={saving}
                                         onClick={() => save(() => closeCase(record.id), "Case closed.", "Close this case?")}>Close case</button>

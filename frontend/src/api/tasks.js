@@ -123,6 +123,14 @@ export function createTask(body) {
   return saveTask("/api/tasks/", "POST", body);
 }
 
+export function updateTask(id, body) {
+  return saveTask(`/api/tasks/${id}/`, "PATCH", body, id);
+}
+
+export function reassignTask(id, body) {
+  return saveTask(`/api/tasks/${id}/reassign/`, "POST", body, id);
+}
+
 export function startTask(id) {
   return saveTask(`/api/tasks/${id}/start/`, "POST", undefined, id);
 }

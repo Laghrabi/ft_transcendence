@@ -3,7 +3,10 @@ import Sidebar from "../../components/common/Sidebar";
 import Topbar from "../../components/common/Topbar";
 import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
-import { completeTask, getTasks, startTask, taskStatuses, workflowMemberships } from "../../api/tasks";
+import { EditTaskForm, ReassignTaskForm } from "../../components/cases/WorkflowForms";
+import {
+  completeTask, getTasks, isUnfinished, reassignTask, startTask, taskStatuses, updateTask, workflowMemberships,
+} from "../../api/tasks";
 import { getDepartments } from "../../api/auth";
 import { getMyTasksOverview } from "../../api/workflowAnalytics";
 import "../../styles/Dashboard.css";
@@ -23,7 +26,7 @@ export default function MyTasks() {
   const [departments, setDepartments] = useState([]);
   const [success, setSuccess] = useState("");
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState("unfinished");
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
 
@@ -61,7 +64,7 @@ export default function MyTasks() {
   const memberships = workflowMemberships(profile);
   const query = search.trim().toLowerCase();
   const visibleTasks = tasks?.filter((task) =>
-    (!status || task.status === status) &&
+    (status === "unfinished" ? isUnfinished(task) : !status || task.status === status) &&
     [task.title, task.description, `#${task.case}`].some((value) => value.toLowerCase().includes(query))
   ) ?? [];
   visibleTasks.sort((first, second) => {
@@ -84,9 +87,12 @@ export default function MyTasks() {
     setError("");
     try {
       const updated = await action(task.id);
-      setTasks((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setTasks((current) => updated.current_assignee === profile.id
+        ? current.map((item) => item.id === updated.id ? updated : item)
+        : current.filter((item) => item.id !== updated.id));
       setSuccess(message);
       refreshTasks();
+      return true;
     } catch (error) {
       setError(error.message);
     } finally {
@@ -185,7 +191,8 @@ export default function MyTasks() {
 
             <select aria-label="Filter by status" value={status}
               onChange={(event) => setStatus(event.target.value)}>
-              <option value="">All statuses</option>
+              <option value="unfinished">Unfinished tasks</option>
+              <option value="">All tasks</option>
               {Object.entries(taskStatuses).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
@@ -235,6 +242,14 @@ export default function MyTasks() {
                             onClick={() => changeTask(task, completeTask, "Task completed.")}>Complete task</button>
                         )}
                       </div>
+                      {canAct && isUnfinished(task) && (
+                        <>
+                          <EditTaskForm task={task} disabled={saving || loading}
+                            onSave={(body) => changeTask(task, (id) => updateTask(id, body), "Task updated.")} />
+                          <ReassignTaskForm task={task} departments={departments} disabled={saving || loading}
+                            onSave={(body) => changeTask(task, (id) => reassignTask(id, body), "Task reassigned.")} />
+                        </>
+                      )}
                     </li>
                   );
                 })}

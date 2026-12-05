@@ -38,6 +38,10 @@ export function createCase(body) {
   return caseDetail("/api/cases/", { method: "POST", body });
 }
 
+export function updateCase(id, body) {
+  return caseDetail(`/api/cases/${id}/`, { method: "PATCH", body }, id);
+}
+
 export function closeCase(id) {
   return caseDetail(`/api/cases/${id}/close/`, { method: "POST" }, id);
 }
