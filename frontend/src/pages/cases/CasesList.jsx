@@ -6,7 +6,7 @@ import Notifications from "../../components/common/Notifications";
 import StatCard from "../../components/common/StatCard";
 import TaskBlockers from "../../components/cases/TaskBlockers";
 import { EditCaseForm, ReassignTaskForm } from "../../components/cases/WorkflowForms";
-import { closeCase, getCase, getCases, updateCase } from "../../api/cases";
+import { closeCase, createCaseComment, getCase, getCaseComments, getCases, updateCase } from "../../api/cases";
 import {
   cancelTask, createTask, getAssignableStaff, isUnfinished, reassignTask,
   taskPayload, taskStatuses, workflowMemberships,
@@ -24,6 +24,99 @@ const cards = [
   ["blocked_cases", "BLOCKED CASES", "warning", "amber"],
   ["closed_cases", "CLOSED CASES", "task_alt", "green"],
 ];
+
+const commentLimit = 200;
+
+function CaseComments({ caseId, isOpen, disabled, profile }) {
+  const [result, setResult] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const [draft, setDraft] = useState("");
+  const [feedback, setFeedback] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const submitInProgress = useRef(false);
+  const comments = result?.data;
+  const content = draft.trim();
+  const length = Array.from(content).length;
+  const canSubmit = isOpen && !disabled && comments && length > 0 && length <= commentLimit;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    getCaseComments(caseId, { signal })
+      .then((data) => { if (!signal.aborted) setResult({ data }); })
+      .catch((error) => { if (!signal.aborted) setResult({ error: error.message }); });
+    return () => controller.abort();
+  }, [caseId, attempt]);
+
+  async function submitComment(event) {
+    event.preventDefault();
+    if (!canSubmit || submitInProgress.current) return;
+    submitInProgress.current = true;
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      const comment = await createCaseComment(caseId, content);
+      setResult(({ data }) => ({ data: [...data, comment] }));
+      setDraft("");
+      setFeedback({ message: "Comment added." });
+    } catch (error) {
+      setFeedback({ error: error.message });
+    } finally {
+      submitInProgress.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <h3>Comments</h3>
+      {!result && <p role="status">Loading comments…</p>}
+      {result?.error && (
+        <div className="cases-actions">
+          <p role="alert">Could not load comments. {result.error}</p>
+          <button type="button" className="cf-small-button" onClick={() => {
+            setResult(null);
+            setAttempt((previous) => previous + 1);
+          }}>Retry comments</button>
+        </div>
+      )}
+      {comments?.length === 0 && <p>No comments yet.</p>}
+      {comments?.length > 0 && (
+        <ul className="cases-task-list">
+          {comments.map(({ id, author, content, created_at }) => (
+            <li key={id}>
+              {author === null ? "Unknown author" : author === profile?.id && profile.name
+                ? profile.name : `User #${author}`}
+              {" · "}
+              <time dateTime={created_at}>{new Date(created_at).toLocaleString()}</time>
+              <p className="cases-comment-content">{content}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {isOpen && comments && (
+        <form onSubmit={submitComment}>
+          <fieldset className="create-fields create-fieldset" disabled={disabled || submitting}>
+            <label className="create-field create-full-width">Add a comment
+              <textarea rows={3} required value={draft} aria-describedby={`comment-length-${caseId}`}
+                onChange={(event) => setDraft(event.target.value)} />
+            </label>
+            <div className="create-full-width cases-actions">
+              <button type="submit" className="cf-small-button primary" disabled={!canSubmit}>
+                {submitting ? "Posting…" : "Post comment"}
+              </button>
+              <span id={`comment-length-${caseId}`}>
+                {length > commentLimit ? "Comment must not exceed 200 characters." : `${length}/${commentLimit} characters`}
+              </span>
+            </div>
+          </fieldset>
+        </form>
+      )}
+      {feedback?.error && <p role="alert">{feedback.error}</p>}
+      {feedback?.message && <p role="status">{feedback.message}</p>}
+    </>
+  );
+}
 
 export default function CasesList() {
   const [showNotifications, setShowNotifications] = useState(false);
@@ -298,6 +391,8 @@ export default function CasesList() {
                                         );
                                       })}
                                     </ul>
+                                    <CaseComments key={record.id} caseId={record.id} isOpen={record.status === "open"}
+                                      disabled={saving || details.refresh !== refresh} profile={profile} />
                                     {canManage && <h3>Case management</h3>}
                                     {canManage && !record.tasks.some(isUnfinished) && (
                                       <button type="button" className="cf-small-button" disabled={saving}

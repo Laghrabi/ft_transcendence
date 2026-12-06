@@ -221,6 +221,10 @@
   font-weight: 400;
 }
 
+.cf-cases .cases-comment-content {
+  white-space: pre-wrap;
+}
+
 .cf-cases .cases-task-list > li > .cf-small-button,
 .cf-cases .cases-task-list > li > .cases-add-task {
   margin: 10px 8px 0 0;
