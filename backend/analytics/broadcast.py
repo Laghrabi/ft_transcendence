@@ -18,4 +18,3 @@ def broadcast_analytics_update(*department_ids):
                 {"type": "analytics.updated"}
             )
     transaction.on_commit(broadcast, robust=True)
-    return group_names

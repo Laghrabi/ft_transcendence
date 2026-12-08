@@ -21,6 +21,9 @@ from django.db import transaction
 from collaboration.services.events import handle_event
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from analytics.broadcast import broadcast_analytics_update
+
+
 
 def _get_locked_case_and_task(task_id):
 
@@ -54,6 +57,7 @@ def create_task(user, data):
         task_id=created_task.id, 
         case_id=created_task.case_id, 
         )
+    broadcast_analytics_update(created_task.assigned_department_id)
     return created_task
 
 
@@ -76,6 +80,9 @@ def create_case(user, data):
     )
     first_task_data["case"] = created_case
     create_task(user, first_task_data)
+
+    broadcast_analytics_update(created_case.lead_department_id)
+
     return created_case
 
 
@@ -109,6 +116,7 @@ def close_case(user, case_id):
             recipient=case.created_by,
             case_id=case.id
         )
+    broadcast_analytics_update(case.lead_department_id)
     return case
 
 @transaction.atomic
@@ -130,6 +138,8 @@ def start_task(user, task_id):
             task_id=task.id,
             case_id=task.case_id
         )
+    broadcast_analytics_update(task.assigned_department_id)
+
     return task
 
 
@@ -153,6 +163,7 @@ def complete_task(user, task_id):
             task_id=task.id,
             case_id=task.case_id
         )
+    broadcast_analytics_update(task.assigned_department_id)
     return task
 
 @transaction.atomic
@@ -174,6 +185,7 @@ def update_task(user, task_id, data):
             task_id=task.id,
             case_id=task.case_id
         )
+    broadcast_analytics_update(task.assigned_department_id)
     return task
 
 @transaction.atomic
@@ -195,6 +207,7 @@ def cancel_task(user, task_id):
             task_id=task.id,
             case_id=task.case_id
         )
+    broadcast_analytics_update(task.assigned_department_id)
     return task
 
 @transaction.atomic
@@ -207,7 +220,8 @@ def reassign_task(user, task_id, data):
 
     if not can_reassign_task(user, task, new_assignee, new_department):
         raise PermissionDenied("You cannot reassign this task.")
-
+    
+    old_department_id = task.assigned_department_id
     task.current_assignee = new_assignee
     task.assigned_department = new_department
 
@@ -215,7 +229,7 @@ def reassign_task(user, task_id, data):
 
     if new_assignee != user:
         handle_event(event_type="task.reassigned",recipient=new_assignee,task_id=task.id,case_id=task.case_id)
-
+    broadcast_analytics_update(task.assigned_department_id, old_department_id)
     return task
 
 
@@ -231,7 +245,8 @@ def exceptionally_reassign_task(user, task_id, data):
 
     if not can_exceptionally_reassign_task(user,task,new_assignee,new_department,reason):
         raise PermissionDenied("You cannot exceptionally reassign this task.")
-
+    
+    old_department_id = task.assigned_department_id
     task.current_assignee = new_assignee
     task.assigned_department = new_department
 
@@ -239,13 +254,14 @@ def exceptionally_reassign_task(user, task_id, data):
 
     if new_assignee != user:
         handle_event(event_type="task.reassigned",recipient=new_assignee,task_id=task.id,case_id=task.case_id)
+    broadcast_analytics_update(task.assigned_department_id, old_department_id)
 
     return task
 
 @transaction.atomic
 def exceptionally_cancel_task(user, task_id, data):
 
-    _, task = _get_locked_case_and_task(task_id)
+    case, task = _get_locked_case_and_task(task_id)
 
     reason = data["reason"]
 
@@ -263,6 +279,8 @@ def exceptionally_cancel_task(user, task_id, data):
             task_id=task.id,
             case_id=task.case_id
         )
+    broadcast_analytics_update(task.assigned_department_id, case.lead_department_id)
+
     return task
 
 
@@ -291,6 +309,7 @@ def report_blocker(*,user, task_id, reason, description=""):
             case_id=case.id,
             blocker_id=blocker.id
         )
+    broadcast_analytics_update(task.assigned_department_id, case.lead_department_id)
 
     return blocker
 
@@ -353,6 +372,7 @@ def resolve_blocker(*, user, blocker_id):
             case_id=case.id,
             blocker_id=blocker.id
         )
+    broadcast_analytics_update(task.assigned_department_id, case.lead_department_id)
 
     return blocker
 
