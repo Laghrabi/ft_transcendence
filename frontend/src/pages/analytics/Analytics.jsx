@@ -13,6 +13,10 @@ export default function Analytics() {
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
     const [error, setError] = useState("");
+    const [socketRefresh, setSocketRefresh] = useState(0);
+    const [departmentError, setDepartmentError] = useState("");
+
+
     const closureRate = analytics?.closure_rate ?? 0;
     const totalCases = analytics?.total_cases ?? 0;
     const closedCases = analytics?.closed_cases ?? 0;
@@ -67,8 +71,8 @@ useEffect(() => {
 
             setDepartments(data);
 
-        } catch (error) {
-            console.error(error);
+        } catch {
+            setDepartmentError("Failed to load departments.");
         }
     }
 
@@ -77,10 +81,13 @@ useEffect(() => {
 }, []);
 
 useEffect(() => {
+    setAnalytics(null);
+}, [startDate, endDate, departmentId]);
+
+useEffect(() => {
 
         // Remove previous data and errors
         setError("");
-        setAnalytics(null);
         // Check if the dates are valid
         if (startDate && endDate && startDate > endDate) {
             setError("End date must be after or equal to start date.");
@@ -109,7 +116,47 @@ useEffect(() => {
 
     return cleanup;
 
-    }, [startDate, endDate, departmentId]);
+    }, [startDate, endDate, departmentId, socketRefresh]);
+
+    useEffect(() => {
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const url = `${protocol}//${window.location.host}/ws/analytics/`;
+
+        let socket;
+        let reconnectTimer;
+        let shouldReconnect = true;
+
+        function connect() {
+            socket = new WebSocket(url);
+            socket.onopen = () => {setSocketRefresh(current => current + 1);};
+            socket.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                
+                    if (data?.type === "analytics.updated")
+                        setSocketRefresh(current => current + 1);
+                }
+                catch {
+                    return;
+                }
+            };
+            socket.onclose = () => {
+                if (shouldReconnect) 
+                    reconnectTimer = setTimeout(connect, 3000);
+            };
+        }
+        connect();
+        return () => {
+            shouldReconnect = false;
+            clearTimeout(reconnectTimer);
+
+            socket.onopen = null;
+            socket.onmessage = null;
+            socket.onclose = null;
+
+            socket.close();
+        };
+    }, []);
 
     return (
         <div className="cf-dashboard cf-analytics">
@@ -165,6 +212,7 @@ useEffect(() => {
                 </section>
 
                 {error && (<p className="analytics-error" role="alert">{error}</p>)}
+                {departmentError && (<p className="analytics-error" role="alert"> {departmentError} </p>)}
                 <section className="cf-stats">
                         <StatCard
                             label="TOTAL CASES"
