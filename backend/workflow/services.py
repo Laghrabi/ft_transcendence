@@ -84,10 +84,6 @@ def update_case(user, case_id, data):
     case = get_object_or_404(Case.objects.select_for_update(),id=case_id)
     if not can_update_case(user, case):
         raise PermissionDenied("You cannot update the case.")
-    # if "lead_department" in data:
-    #     if data["lead_department"].id != case.lead_department_id:
-    #         if not can_manage_department(user, case.lead_department_id):
-    #             raise PermissionDenied("You cannot change the lead department.")
     for field, value in data.items():
         setattr(case, field, value)
         
@@ -106,6 +102,13 @@ def close_case(user, case_id):
     case.completed_at = timezone.now()
 
     case.save()
+
+    if case.created_by != user:
+        handle_event(
+            event_type="case.completed",
+            recipient=case.created_by,
+            case_id=case.id
+        )
     return case
 
 @transaction.atomic
@@ -120,6 +123,13 @@ def start_task(user, task_id):
     task.started_at = timezone.now()
 
     task.save()
+    if task.original_assigner != user:
+        handle_event(
+            event_type="task.started",
+            recipient=task.original_assigner,
+            task_id=task.id,
+            case_id=task.case_id
+        )
     return task
 
 
@@ -135,6 +145,14 @@ def complete_task(user, task_id):
     task.completed_at = timezone.now()
 
     task.save()
+
+    if task.original_assigner != user:
+        handle_event(
+            event_type="task.completed",
+            recipient=task.original_assigner,
+            task_id=task.id,
+            case_id=task.case_id
+        )
     return task
 
 @transaction.atomic
@@ -149,6 +167,13 @@ def update_task(user, task_id, data):
         setattr(task, field, value)
         
     task.save()
+    if task.original_assigner != user:
+        handle_event(
+            event_type="task.updated",
+            recipient=task.original_assigner,
+            task_id=task.id,
+            case_id=task.case_id
+        )
     return task
 
 @transaction.atomic
@@ -163,6 +188,13 @@ def cancel_task(user, task_id):
     task.cancelled_at = timezone.now()
 
     task.save()
+    if task.current_assignee != user:
+        handle_event(
+            event_type="task.cancelled",
+            recipient=task.current_assignee,
+            task_id=task.id,
+            case_id=task.case_id
+        )
     return task
 
 @transaction.atomic
@@ -224,7 +256,13 @@ def exceptionally_cancel_task(user, task_id, data):
     task.cancelled_at = timezone.now()
 
     task.save()
-
+    if task.current_assignee != user:
+        handle_event(
+            event_type="task.cancelled",
+            recipient=task.current_assignee,
+            task_id=task.id,
+            case_id=task.case_id
+        )
     return task
 
 

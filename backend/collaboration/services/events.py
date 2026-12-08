@@ -11,6 +11,8 @@ EVENT_MESSAGES = {
     "blocker.resolved": "Blocker {blocker_id} has been resolved.",
     "comment.created": "A new comment was added to case {case_id}.",
     "case.completed": "Case {case_id} has been completed.",
+    "task.updated": "Task {task_id} has been updated.",
+    "task.cancelled": "Task {task_id} has been cancelled.",
 }
 
 def handle_event(*,event_type ,recipient, task_id=None, case_id=None, blocker_id=None):
