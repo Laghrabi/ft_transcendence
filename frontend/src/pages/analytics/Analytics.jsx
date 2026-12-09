@@ -16,6 +16,7 @@ export default function Analytics() {
     const [socketRefresh, setSocketRefresh] = useState(0);
     const [departmentError, setDepartmentError] = useState("");
     const [selectedCaseSegment, setSelectedCaseSegment] = useState("closed");
+    const [selectedTaskSegment, setSelectedTaskSegment] = useState("atRisk");
 
 
     const closureRate = analytics?.closure_rate ?? 0;
@@ -28,7 +29,7 @@ export default function Analytics() {
     const otherActiveTasks = activeTasks - atRiskTasks;
     const atRiskRate = activeTasks > 0 ? (atRiskTasks / activeTasks) * 100 : 0;
     const openCaseRate = totalCases > 0 ? (openCases / totalCases) * 100: 0;
-
+    const otherTaskRate = activeTasks > 0 ? (otherActiveTasks / activeTasks) * 100 : 0;
 
     const [departmentId, setDepartmentId] = useState("");
     const [departments, setDepartments] = useState([]);
@@ -302,10 +303,20 @@ useEffect(() => {
                             </div>
 
                             <div className="analytics-chart-legend">
-                                <button type="button" onClick={() => setSelectedCaseSegment("closed")}>
+                                <button
+                                    type="button"
+                                    className={selectedCaseSegment === "closed" ? "selected" : ""}
+                                    aria-pressed={selectedCaseSegment === "closed"}
+                                    onClick={() => setSelectedCaseSegment("closed")}
+                                >
                                     Closed: {analytics ? closedCases : "—"}
                                 </button>
-                                <button type="button" onClick={() => setSelectedCaseSegment("open")}>
+                                <button
+                                    type="button"
+                                    className={selectedCaseSegment === "open" ? "selected" : ""}
+                                    aria-pressed={selectedCaseSegment === "open"}
+                                    onClick={() => setSelectedCaseSegment("open")}
+                                >
                                     Open: {analytics ? openCases : "—"}
                                 </button>
                                 
@@ -315,19 +326,37 @@ useEffect(() => {
                         <div className="analytics-chart">
                             <h2>Task bottlenecks</h2>
 
-                            <div className="analytics-donut" style={{background: `conic-gradient( #b76a48 ${atRiskRate}%, ${activeTasks > 0 ? "#4c8060" : "#dcd8cf"} 0)`}}>
+                            <div className="analytics-donut" style={{background: `conic-gradient( #e8220cff ${atRiskRate}%, ${activeTasks > 0 ? "#4c8060" : "#dcd8cf"} 0)`}}>
                                 <div className="analytics-donut-center">
-                                    <h2>{analytics && activeTasks > 0 ? `${atRiskRate.toFixed(1)}%` : "—"} </h2>
-                                    <p>At-risk tasks</p>
+                                    <h2>
+                                        {analytics && activeTasks > 0 ? selectedTaskSegment === "atRisk" ? `${atRiskRate.toFixed(1)}%` : `${otherTaskRate.toFixed(1)}%` : "—"}
+                                    </h2>
+                                    <p>
+                                        {selectedTaskSegment === "atRisk" ? "At-risk tasks": "Other active tasks"}
+                                    </p>
                                 </div>
                             </div>
                                         
                             <div className="analytics-chart-legend">
-                                <span>At risk: {analytics ? atRiskTasks : "—"}</span>
-                                <span>Other: {analytics ? otherActiveTasks : "—"}</span>
+                                <button
+                                    type="button"
+                                    className={selectedTaskSegment === "atRisk" ? "selected" : ""}
+                                    aria-pressed={selectedTaskSegment === "atRisk"}
+                                    onClick={() => setSelectedTaskSegment("atRisk")}>
+
+                                        At risk: {analytics ? atRiskTasks : "—"}
+                                    </button>
+                                <button
+                                    type="button"
+                                    className={selectedTaskSegment === "other" ? "selected" : ""}
+                                    aria-pressed={selectedTaskSegment === "other"}
+                                    onClick={() => setSelectedTaskSegment("other")}>
+
+                                    Other: {analytics ? otherActiveTasks : "—"}
+                                    </button>
                             </div>
 
-                            </div>
+                        </div>
 
                     </section>
 
