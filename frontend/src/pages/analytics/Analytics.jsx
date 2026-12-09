@@ -15,6 +15,7 @@ export default function Analytics() {
     const [error, setError] = useState("");
     const [socketRefresh, setSocketRefresh] = useState(0);
     const [departmentError, setDepartmentError] = useState("");
+    const [selectedCaseSegment, setSelectedCaseSegment] = useState("closed");
 
 
     const closureRate = analytics?.closure_rate ?? 0;
@@ -26,6 +27,7 @@ export default function Analytics() {
     const atRiskTasks = analytics?.blocked_or_overdue ?? 0;
     const otherActiveTasks = activeTasks - atRiskTasks;
     const atRiskRate = activeTasks > 0 ? (atRiskTasks / activeTasks) * 100 : 0;
+    const openCaseRate = totalCases > 0 ? (openCases / totalCases) * 100: 0;
 
 
     const [departmentId, setDepartmentId] = useState("");
@@ -288,15 +290,25 @@ useEffect(() => {
                             <h2>Case performance</h2>
 
                             <div className="analytics-donut"style={{background: `conic-gradient(#4c8060 ${closureRate}%, #dcd8cf 0)`}}>
-                                <div className="analytics-donut-center">
-                                    <h2>{analytics ? `${closureRate}%`: "—"} </h2>
-                                    <p>Closure rate</p>
+                                 <div className="analytics-donut-center">
+                                    <h2>
+                                        {analytics && totalCases > 0 ? selectedCaseSegment === "closed" ? `${closureRate}%`: `${openCaseRate.toFixed(2)}%`: "—"}
+                                    </h2>
+                                    <p>
+                                        {selectedCaseSegment === "closed"? "Closure rate": "Open cases rate"}
+                                    </p>
+                                    
                                 </div>
                             </div>
 
                             <div className="analytics-chart-legend">
-                                <span>Closed: {analytics ? closedCases : "—"}</span>
-                                <span>Open: {analytics ? openCases : "—"}</span>
+                                <button type="button" onClick={() => setSelectedCaseSegment("closed")}>
+                                    Closed: {analytics ? closedCases : "—"}
+                                </button>
+                                <button type="button" onClick={() => setSelectedCaseSegment("open")}>
+                                    Open: {analytics ? openCases : "—"}
+                                </button>
+                                
                             </div>
 
                         </div>
