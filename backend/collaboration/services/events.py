@@ -5,7 +5,7 @@ EVENT_MESSAGES = {
     "task.assigned": "Task {task_id} was assigned to you.",
     "task.started": "Task {task_id} has been started.",
     "task.completed": "Task {task_id} has been completed.",
-    "task.reassigned": "Task {task_id} was reassigned to you.",
+    "task.reassigned": "Task {task_id} has been reassigned.",
     "blocker.reported": "Blocker {blocker_id} has been reported.",
     "blocker.assigned": "Blocker {blocker_id} was assigned to you.",
     "blocker.resolved": "Blocker {blocker_id} has been resolved.",
@@ -13,6 +13,7 @@ EVENT_MESSAGES = {
     "case.completed": "Case {case_id} has been completed.",
     "task.updated": "Task {task_id} has been updated.",
     "task.cancelled": "Task {task_id} has been cancelled.",
+    "case.updated": "Case {case_id} has been updated.",
 }
 
 def handle_event(*,event_type ,recipient, task_id=None, case_id=None, blocker_id=None):

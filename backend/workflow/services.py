@@ -13,7 +13,8 @@ from accounts.permissions  import (
     can_report_blocker,
     can_view_task,
     can_view_blocker,
-    can_resolve_blocker
+    can_resolve_blocker,
+    is_active_approved_user
 )
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from .models import Task, Case, Blocker
@@ -93,8 +94,22 @@ def update_case(user, case_id, data):
         raise PermissionDenied("You cannot update the case.")
     for field, value in data.items():
         setattr(case, field, value)
-        
+
     case.save()
+
+    recipients = {case.created_by}
+    active_tasks = case.tasks.filter(status__in=Task.ACTIVE_STATUSES).select_related("current_assignee")
+    for task in active_tasks:
+        recipients.add(task.current_assignee)
+    recipients.discard(user)
+    for target in recipients:
+        if target is None or not is_active_approved_user(target):
+            continue
+        handle_event(
+            event_type="case.updated",
+            recipient=target,
+            case_id=case.id
+        )
     return case
 
 @transaction.atomic
@@ -178,13 +193,22 @@ def update_task(user, task_id, data):
         setattr(task, field, value)
         
     task.save()
-    if task.original_assigner != user:
+
+    recipients = {
+        task.original_assigner,
+        task.current_assignee
+    }
+    recipients.discard(user)
+    for target in recipients:
+        if target is None or not is_active_approved_user(target):
+            continue
         handle_event(
             event_type="task.updated",
-            recipient=task.original_assigner,
+            recipient=target,
             task_id=task.id,
             case_id=task.case_id
         )
+
     broadcast_analytics_update(task.assigned_department_id)
     return task
 
@@ -221,14 +245,25 @@ def reassign_task(user, task_id, data):
     if not can_reassign_task(user, task, new_assignee, new_department):
         raise PermissionDenied("You cannot reassign this task.")
     
+    old_assignee = task.current_assignee
     old_department_id = task.assigned_department_id
     task.current_assignee = new_assignee
     task.assigned_department = new_department
 
     task.save()
 
-    if new_assignee != user:
-        handle_event(event_type="task.reassigned",recipient=new_assignee,task_id=task.id,case_id=task.case_id)
+    recipients = {old_assignee, new_assignee}
+    recipients.discard(user)
+
+    for target in recipients:
+        if target is None or not is_active_approved_user(target):
+            continue
+        handle_event(
+            event_type="task.reassigned",
+            recipient=target,
+            task_id=task.id,
+            case_id=task.case_id
+        )
     broadcast_analytics_update(task.assigned_department_id, old_department_id)
     return task
 
@@ -247,13 +282,25 @@ def exceptionally_reassign_task(user, task_id, data):
         raise PermissionDenied("You cannot exceptionally reassign this task.")
     
     old_department_id = task.assigned_department_id
+    old_assignee = task.current_assignee
+    
     task.current_assignee = new_assignee
     task.assigned_department = new_department
 
     task.save()
 
-    if new_assignee != user:
-        handle_event(event_type="task.reassigned",recipient=new_assignee,task_id=task.id,case_id=task.case_id)
+    recipients = {old_assignee, new_assignee}
+    recipients.discard(user)
+
+    for target in recipients:
+        if target is None or not is_active_approved_user(target):
+            continue
+        handle_event(
+            event_type="task.reassigned",
+            recipient=target,
+            task_id=task.id,
+            case_id=task.case_id
+        )
     broadcast_analytics_update(task.assigned_department_id, old_department_id)
 
     return task
