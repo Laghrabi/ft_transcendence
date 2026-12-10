@@ -44,17 +44,12 @@ def _has_active_admin_role(user):
 class NormalizedEmailField(serializers.EmailField):
     def to_internal_value(self, data):
         email = super().to_internal_value(data)
-
         return User.objects.normalize_email(email.strip())
 
 class RegisterSerializer(serializers.ModelSerializer):
     email = NormalizedEmailField(
         max_length=255,
-        validators=[
-            UniqueValidator(
-                queryset=User.objects.all()
-            )
-        ],
+        validators=[UniqueValidator(queryset=User.objects.all())],
     )
     requested_department = serializers.PrimaryKeyRelatedField(
         queryset=Department.objects.filter(is_active=True),
@@ -90,15 +85,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         Create an inactive user awaiting administrator approval.
         """
 
-        user = User.objects.create_user(
+        return User.objects.create_user(
             **validated_data,
             is_active=False,
             approval_status="pending",
             is_staff=False,
             is_superuser=False,
         )
-
-        return user
 
     def validate_password(self, value):
         """
@@ -269,11 +262,7 @@ class CurrentUserSerializer(StaffDetailsSerializer):
 class UpdateProfileSerializer(serializers.ModelSerializer):
     email = NormalizedEmailField(
         max_length=255,
-        validators=[
-            UniqueValidator(
-                queryset=User.objects.all()
-            )
-        ],
+        validators=[UniqueValidator(queryset=User.objects.all())],
     )
     class Meta:
         model = User
@@ -297,7 +286,7 @@ class StaffListSerializer(serializers.ModelSerializer):
     )
 
     is_department_admin = serializers.SerializerMethodField()
-    
+
     class Meta:
         model = User
         fields = [
@@ -356,10 +345,7 @@ class AdminStaffListSerializer(StaffListSerializer):
         ):
             return False
 
-        managed_departments = self.context.get(
-            "managed_department_ids",
-            set()
-        )
+        managed_departments = self.context.get("managed_department_ids", set())
 
         allowed = request.user.is_superuser
         memberships = list(obj.departmentmembership_set.all())

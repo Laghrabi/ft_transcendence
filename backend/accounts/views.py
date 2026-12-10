@@ -14,7 +14,12 @@ from django.db import IntegrityError, transaction
 from rest_framework.exceptions import ValidationError
 from .models import User
 from organizations.models import Department, DepartmentMembership
-from .permissions import IsApprovedUser, can_manage_department, can_view_inactive_staff
+from .permissions import (
+    IsApprovedUser,
+    _active_admin_memberships,
+    can_manage_department,
+    can_view_inactive_staff,
+)
 from .serializers import (
     RegisterSerializer,
     PendingRegistrationSerializer,
@@ -57,17 +62,8 @@ def _save_user(serializer):
     except IntegrityError as exc:
         database_error = exc.__cause__
 
-        diagnostics = getattr(
-            database_error,
-            "diag",
-            None,
-        )
-
-        constraint_name = getattr(
-            diagnostics,
-            "constraint_name",
-            None,
-        )
+        diagnostics = getattr(database_error, "diag", None)
+        constraint_name = getattr(diagnostics, "constraint_name", None)
 
         if (
             getattr(database_error, "sqlstate", None) == "23505"
@@ -235,20 +231,13 @@ class PendingRegistrationsView(APIView):
 
         if not request.user.is_superuser:
 
-            admin_departments = DepartmentMembership.objects.filter(
-                user=request.user,
-                role__name="Administrator",
-                department__is_active=True
-            ).values_list(
-                "department_id",
-                flat=True
+            admin_departments = _active_admin_memberships(request.user).values_list(
+                "department_id", flat=True
             )
 
             if not admin_departments.exists():
                 return Response(
-                    data={
-                        "message": "Administrator access required."
-                    },
+                    data={"message": "Administrator access required."},
                     status=status.HTTP_403_FORBIDDEN
                 )
 
@@ -302,11 +291,9 @@ def _lock_managed_departments(user):
     Lock departments that grant administrative
     authority to the requesting user.
     """
-    department_ids = DepartmentMembership.objects.filter(
-        user=user,
-        role__name="Administrator",
-        department__is_active=True
-    ).values_list("department_id", flat=True)
+    department_ids = _active_admin_memberships(user).values_list(
+        "department_id", flat=True
+    )
 
     return list(
         Department.objects.select_for_update()
@@ -314,6 +301,12 @@ def _lock_managed_departments(user):
         .order_by("id")
         .values_list("id", flat=True)
     )
+
+def _locked_active_admin_memberships(user):
+    # Check membership again after taking the department locks.
+    locked_ids = _lock_managed_departments(user)
+    return _active_admin_memberships(user, department_id__in=locked_ids)
+
 
 @method_decorator(csrf_protect, name="dispatch")
 class ApproveRegistrationView(APIView):
@@ -334,17 +327,11 @@ class ApproveRegistrationView(APIView):
 
         if not request.user.is_superuser:
 
-            is_department_admin = DepartmentMembership.objects.filter(
-                user=request.user,
-                role__name="Administrator",
-                department__is_active=True
-            ).exists()
+            is_department_admin = _active_admin_memberships(request.user).exists()
 
             if not is_department_admin:
                 return Response(
-                    data={
-                        "message": "Administrator access required."
-                    },
+                    data={"message": "Administrator access required."},
                     status=status.HTTP_403_FORBIDDEN
                 )
 
@@ -438,9 +425,7 @@ class ApproveRegistrationView(APIView):
             )
 
         return Response(
-            data={
-                "message": "Registration approved successfully."
-            },
+            data={"message": "Registration approved successfully."},
             status=status.HTTP_200_OK
         )
 
@@ -461,17 +446,11 @@ class RejectRegistrationView(APIView):
 
         if not request.user.is_superuser:
 
-            is_administrator = DepartmentMembership.objects.filter(
-                user=request.user,
-                role__name="Administrator",
-                department__is_active=True
-            ).exists()
+            is_administrator = _active_admin_memberships(request.user).exists()
 
             if not is_administrator:
                 return Response(
-                    data={
-                        "message": "Administrator access required."
-                    },
+                    data={"message": "Administrator access required."},
                     status=status.HTTP_403_FORBIDDEN
                 )
 
@@ -536,10 +515,7 @@ class StaffProfileView(APIView):
                 approval_status="approved",
             )
 
-            serializer = StaffDetailsSerializer(
-                user,
-                context={"request": request},
-            )
+            serializer_class = StaffDetailsSerializer
         else:
             user = get_object_or_404(
                 User,
@@ -548,11 +524,9 @@ class StaffProfileView(APIView):
                 approval_status="approved",
             )
 
-            serializer = UserProfileSerializer(
-                user,
-                context={"request": request},
-            )
+            serializer_class = UserProfileSerializer
 
+        serializer = serializer_class(user, context={"request": request})
         return Response(
             serializer.data,
             status=status.HTTP_200_OK,
@@ -571,29 +545,17 @@ class StaffListView(APIView):
     permission_classes = [IsApprovedUser]
 
     def get(self, request):
-        if not can_view_inactive_staff(request.user):
-            users = _staff_details_queryset().filter(
-                is_active=True,
-                approval_status="approved",
-            ).order_by("id")
+        can_view_inactive = can_view_inactive_staff(request.user)
+        users = (
+            _staff_details_queryset().filter(approval_status="approved").order_by("id")
+        )
 
-            serializer = StaffListSerializer(
-                users,
-                many=True,
-            )
+        if not can_view_inactive:
+            serializer = StaffListSerializer(users.filter(is_active=True), many=True)
         else:
-            users = _staff_details_queryset().filter(
-                approval_status="approved"
-            ).order_by("id")
-
             managed_department_ids = set(
-                DepartmentMembership.objects.filter(
-                    user=request.user,
-                    role__name="Administrator",
-                    department__is_active=True,
-                ).values_list(
-                    "department_id",
-                    flat=True,
+                _active_admin_memberships(request.user).values_list(
+                    "department_id", flat=True
                 )
             )
 
@@ -632,9 +594,7 @@ class DeactivateStaffView(APIView):
 
         if request.user.id == user_id:
             return Response(
-                data={
-                    "message": "You cannot deactivate your own account."
-                },
+                data={"message": "You cannot deactivate your own account."},
                 status=status.HTTP_403_FORBIDDEN
             )
 
@@ -642,15 +602,8 @@ class DeactivateStaffView(APIView):
 
             if not request.user.is_superuser:
 
-                locked_ids = _lock_managed_departments(
+                managed_departments = _locked_active_admin_memberships(
                     request.user
-                )
-
-                managed_departments = DepartmentMembership.objects.filter(
-                    user=request.user,
-                    role__name="Administrator",
-                    department__is_active=True,
-                    department_id__in=locked_ids
                 ).values_list("department_id", flat=True)
 
                 can_deactivate = DepartmentMembership.objects.filter(
@@ -677,9 +630,7 @@ class DeactivateStaffView(APIView):
 
             if not user.is_active:
                 return Response(
-                    data={
-                        "message": "This account is already deactivated."
-                    },
+                    data={"message": "This account is already deactivated."},
                     status=status.HTTP_409_CONFLICT
                 )
 
@@ -708,9 +659,7 @@ class DeactivateStaffView(APIView):
             )
 
         return Response(
-            data={
-                "message": "Staff account deactivated successfully."
-            },
+            data={"message": "Staff account deactivated successfully."},
             status=status.HTTP_200_OK
         )
 
@@ -736,22 +685,11 @@ class ActivateStaffView(APIView):
 
             if not request.user.is_superuser:
 
-                locked_ids = _lock_managed_departments(
-                    request.user
-                )
-
-                is_administrator = DepartmentMembership.objects.filter(
-                    user=request.user,
-                    role__name="Administrator",
-                    department__is_active=True,
-                    department_id__in=locked_ids
-                ).exists()
+                is_administrator = _locked_active_admin_memberships(request.user).exists()
 
                 if not is_administrator:
                     return Response(
-                        data={
-                            "message": "Administrator access required."
-                        },
+                        data={"message": "Administrator access required."},
                         status=status.HTTP_403_FORBIDDEN
                     )
 
@@ -763,9 +701,7 @@ class ActivateStaffView(APIView):
 
             if user.is_active:
                 return Response(
-                    data={
-                        "message": "This account is already activated."
-                    },
+                    data={"message": "This account is already activated."},
                     status=status.HTTP_409_CONFLICT
                 )
 
@@ -776,9 +712,7 @@ class ActivateStaffView(APIView):
             )
 
         return Response(
-            data={
-                "message": "Staff account activated successfully."
-            },
+            data={"message": "Staff account activated successfully."},
             status=status.HTTP_200_OK
         )
 

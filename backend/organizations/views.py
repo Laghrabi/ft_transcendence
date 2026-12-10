@@ -15,6 +15,7 @@ from .models import (
 )
 from accounts.permissions import (
     IsApprovedUser,
+    _active_admin_memberships,
     can_manage_department,
     is_active_approved_user,
     can_view_inactive_staff,
@@ -43,17 +44,8 @@ def _save_department(serializer):
     except IntegrityError as exc:
         database_error = exc.__cause__
 
-        diagnostics = getattr(
-            database_error,
-            "diag",
-            None,
-        )
-
-        constraint_name = getattr(
-            diagnostics,
-            "constraint_name",
-            None,
-        )
+        diagnostics = getattr(database_error, "diag", None)
+        constraint_name = getattr(diagnostics, "constraint_name", None)
 
         if (
             getattr(database_error, "sqlstate", None) == "23505"
@@ -109,19 +101,12 @@ class DepartmentListCreateView(APIView):
 
         if is_active_approved_user(request.user):
             departments = _department_queryset().order_by("id")
-
-            serializer = DepartmentSerializer(
-                departments,
-                many=True,
-            )
+            serializer_class = DepartmentSerializer
         else:
             departments = Department.objects.all().order_by("id")
+            serializer_class = PublicDepartmentSerializer
 
-            serializer = PublicDepartmentSerializer(
-                departments,
-                many=True,
-            )
-
+        serializer = serializer_class(departments, many=True)
         return Response(
             serializer.data,
             status=status.HTTP_200_OK,
@@ -131,23 +116,15 @@ class DepartmentListCreateView(APIView):
 
         if not request.user.is_superuser:
 
-            is_administrator = DepartmentMembership.objects.filter(
-                user=request.user,
-                role__name="Administrator",
-                department__is_active=True
-            ).exists()
+            is_administrator = _active_admin_memberships(request.user).exists()
 
             if not is_administrator:
                 return Response(
-                    data={
-                        "message": "Administrator access required."
-                    },
+                    data={"message": "Administrator access required."},
                     status=status.HTTP_403_FORBIDDEN
                 )
 
-        serializer = DepartmentCreateSerializer(
-            data=request.data
-        )
+        serializer = DepartmentCreateSerializer(data=request.data)
 
         serializer.is_valid(raise_exception=True)
 
@@ -227,10 +204,7 @@ class DepartmentMembershipListCreateView(APIView):
                 department_id=int(department_id)
             )
 
-        serializer = DepartmentMembershipSerializer(
-            memberships,
-            many=True
-        )
+        serializer = DepartmentMembershipSerializer(memberships, many=True)
 
         return Response(
             serializer.data,
@@ -241,23 +215,15 @@ class DepartmentMembershipListCreateView(APIView):
 
         if not request.user.is_superuser:
 
-            is_administrator = DepartmentMembership.objects.filter(
-                user=request.user,
-                role__name="Administrator",
-                department__is_active=True
-            ).exists()
+            is_administrator = _active_admin_memberships(request.user).exists()
 
             if not is_administrator:
                 return Response(
-                    data={
-                        "message": "Administrator access required."
-                    },
+                    data={"message": "Administrator access required."},
                     status=status.HTTP_403_FORBIDDEN
                 )
 
-        serializer = DepartmentMembershipSerializer(
-            data=request.data
-        )
+        serializer = DepartmentMembershipSerializer(data=request.data)
 
         serializer.is_valid(raise_exception=True)
 
@@ -372,17 +338,11 @@ class DepartmentMembershipDetailView(APIView):
 
         if not request.user.is_superuser:
 
-            is_administrator = DepartmentMembership.objects.filter(
-                user=request.user,
-                role__name="Administrator",
-                department__is_active=True
-            ).exists()
+            is_administrator = _active_admin_memberships(request.user).exists()
 
             if not is_administrator:
                 return Response(
-                    data={
-                        "message": "Administrator access required."
-                    },
+                    data={"message": "Administrator access required."},
                     status=status.HTTP_403_FORBIDDEN
                 )
 
@@ -467,9 +427,7 @@ class DepartmentMembershipDetailView(APIView):
 
             membership.delete()
 
-        return Response(
-            status=status.HTTP_204_NO_CONTENT
-        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 @method_decorator(csrf_protect, name="dispatch")
 class RoleListCreateView(APIView):
