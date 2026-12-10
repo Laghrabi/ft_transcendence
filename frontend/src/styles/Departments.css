@@ -1,3 +1,8 @@
+.departments-shell {
+    width: 100%;
+    min-width: 0;
+}
+
 /* Department directory */
 
 .departments-directory {
@@ -93,9 +98,12 @@
 
 .departments-table th:nth-child(3),
 .departments-table td:nth-child(3),
-.departments-table th:last-child,
-.departments-table td:last-child {
+.departments-table .department-action-column {
     text-align: center;
+}
+
+.department-action-column {
+    width: 92px;
 }
 
 /* Department identity */
@@ -125,10 +133,15 @@
 .department-name {
     color: var(--cf-text);
     font-weight: 700;
-    overflow-wrap: anywhere;
 }
 
 /* Department lead */
+
+.department-lead > span,
+.department-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
 
 .department-lead {
     display: flex;
@@ -393,6 +406,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 28px;
+}
+
+.departments-stats .cf-stat-card > p {
+    min-height: 3em;
 }
 
 /* Analytics error */

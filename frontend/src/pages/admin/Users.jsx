@@ -51,13 +51,18 @@ function Users() {
     const [activeStaffCount, setActiveStaffCount] = useState(null);
     const [analyticsLoading, setAnalyticsLoading] = useState(true);
     const [analyticsError, setAnalyticsError] = useState(null);
-    const [canViewAnalytics, setCanViewAnalytics] = useState(false);
+    const [currentUser, setCurrentUser] = useState();
+    const [analyticsDenied, setAnalyticsDenied] = useState(false);
+    const [analyticsRetry, setAnalyticsRetry] = useState(0);
     const [showNotifications, setShowNotifications] = useState(false);
     const [notificationStatus, setNotificationStatus] = useState("loading");
     const [notificationRetry, setNotificationRetry] = useState(0);
     const [readStatus, setReadStatus] = useState({});
 
     const notificationButton = useRef(null);
+    const canViewAnalytics = currentUser?.is_active === true &&
+        (currentUser.is_superuser === true || currentUser.is_department_admin === true);
+    const directoryLoading = loading || currentUser === undefined;
 
     useEffect(() => {
         let ignore = false;
@@ -126,6 +131,10 @@ function Users() {
     }, [refreshVersion]);
 
     useEffect(() => {
+        if (!canViewAnalytics) {
+            return;
+        }
+
         let ignore = false;
 
         async function loadStaffAnalytics() {
@@ -136,15 +145,8 @@ function Users() {
                     return;
                 }
 
-                if (data === null) {
-                    setCanViewAnalytics(false);
-                    setActiveStaffCount(null);
-                } else {
-                    setCanViewAnalytics(true);
-                    setActiveStaffCount(
-                        data.active_approved_staff
-                    );
-                }
+                setAnalyticsDenied(data === null);
+                setActiveStaffCount(data?.active_approved_staff ?? null);
             } catch (err) {
                 if (!ignore) {
                     setActiveStaffCount(null);
@@ -162,7 +164,7 @@ function Users() {
         return () => {
             ignore = true;
         };
-    }, [refreshVersion]);
+    }, [canViewAnalytics, refreshVersion, analyticsRetry]);
 
     useEffect(() => {
         if (openMenuId === null) {
@@ -332,6 +334,12 @@ function Users() {
         refreshStaffDirectory();
     }
 
+    function retryAnalytics() {
+        setAnalyticsLoading(true);
+        setAnalyticsError(null);
+        setAnalyticsRetry((previous) => previous + 1);
+    }
+
     function retryNotifications() {
         setNotificationStatus("loading");
 
@@ -339,11 +347,11 @@ function Users() {
     }
 
     return (
-        <div className="cf-dashboard">
+        <div className="cf-dashboard users-shell">
             <Sidebar />
 
             <div className="cf-page">
-                <Topbar>
+                <Topbar onProfileLoaded={setCurrentUser}>
                     <Notifications
                         showNotifications={showNotifications}
                         setShowNotifications={setShowNotifications}
@@ -404,8 +412,12 @@ function Users() {
                         </div>
                     </section>
 
-                    {canViewAnalytics && (
-                        <section className="cf-stats">
+                    {canViewAnalytics && !analyticsDenied && (
+                        <section
+                            className="cf-stats users-stats"
+                            aria-label="Staff statistics"
+                            aria-busy={analyticsLoading}
+                        >
                             <StatCard
                                 label="TOTAL ACTIVE STAFF"
                                 icon="groups"
@@ -413,7 +425,7 @@ function Users() {
                                 value={
                                     analyticsLoading || analyticsError
                                         ? "—"
-                                        : activeStaffCount
+                                        : (activeStaffCount ?? "—")
                                 }
                                 description={
                                     analyticsLoading
@@ -424,19 +436,6 @@ function Users() {
                                 }
                             />
                         </section>
-                    )}
-
-                    {analyticsError && (
-                        <div className="users-pending-error" role="alert">
-                            {analyticsError}
-
-                            <button
-                                type="button"
-                                onClick={refreshStaffDirectory}
-                            >
-                                Retry
-                            </button>
-                        </div>
                     )}
 
                     {successMessage && (
@@ -519,7 +518,7 @@ function Users() {
                             </thead>
 
                             <tbody>
-                                {loading && (
+                                {directoryLoading && (
                                     <tr>
                                         <td colSpan={4}
                                             className="users-table-message">
@@ -528,7 +527,7 @@ function Users() {
                                     </tr>
                                 )}
 
-                                {!loading && error && (
+                                {!directoryLoading && error && (
                                     <tr>
                                         <td colSpan={4}
                                             className="users-table-message users-error">
@@ -544,7 +543,7 @@ function Users() {
                                     </tr>
                                 )}
 
-                                {!loading && !error &&
+                                {!directoryLoading && !error &&
                                     staffMembers.length === 0 && (
                                     <tr>
                                         <td colSpan={4}
@@ -554,7 +553,7 @@ function Users() {
                                     </tr>
                                 )}
 
-                                {!loading && !error &&
+                                {!directoryLoading && !error &&
                                     staffMembers.length > 0 &&
                                     filteredStaffMembers.length === 0 && (
                                     <tr>
@@ -567,7 +566,7 @@ function Users() {
                                     </tr>
                                 )}
 
-                                {!loading && !error &&
+                                {!directoryLoading && !error &&
                                     filteredStaffMembers.map((staff) => (
                                     <tr key={staff.id}>
                                         <td>
@@ -694,6 +693,19 @@ function Users() {
                             </tbody>
                         </table>
                     </section>
+                    {canViewAnalytics && analyticsError && (
+                        <div className="users-pending-error" role="alert">
+                            {analyticsError}
+
+                            <button
+                                type="button"
+                                onClick={retryAnalytics}
+                            >
+                                Retry
+                            </button>
+                        </div>
+                    )}
+
                 </main>
             </div>
             {selectedStaffId !== null && (

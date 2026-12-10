@@ -85,11 +85,13 @@ function Departments() {
     const [error, setError] = useState(null);
     const [refreshVersion, setRefreshVersion] = useState(0);
     const [searchQuery, setSearchQuery] = useState("");
-    const [currentUser, setCurrentUser] = useState(null);
+    const [currentUser, setCurrentUser] = useState();
     const [openMenuId, setOpenMenuId] = useState(null);
     const [summary, setSummary] = useState(null);
     const [summaryLoading, setSummaryLoading] = useState(true);
     const [summaryError, setSummaryError] = useState(null);
+    const [summaryDenied, setSummaryDenied] = useState(false);
+    const [summaryRetry, setSummaryRetry] = useState(0);
     const [departmentStats, setDepartmentStats] = useState({});
 
     const [departmentStatsError, setDepartmentStatsError] =
@@ -125,15 +127,16 @@ function Departments() {
     const [readStatus, setReadStatus] = useState({});
 
     const notificationButton = useRef(null);
+    const canCreateDepartment = hasAdministratorAccess(currentUser);
 
     useEffect(() => {
         let ignore = false;
 
         async function loadDepartments() {
             try {
-                const [user, data] = await Promise.all([
-                    getCurrentUser(),
+                const [data, user] = await Promise.all([
                     getDepartments(),
+                    refreshVersion > 0 ? getCurrentUser() : null,
                 ]);
 
                 if (!Array.isArray(data)) {
@@ -141,7 +144,9 @@ function Departments() {
                 }
 
                 if (!ignore) {
-                    setCurrentUser(user);
+                    if (refreshVersion > 0) {
+                        setCurrentUser(user);
+                    }
                     setDepartments(data);
 
                     setDepartmentAction((previous) => {
@@ -172,12 +177,6 @@ function Departments() {
                     setError(
                         err.message || "Failed to retrieve departments."
                     );
-
-                    setSummaryLoading(false);
-
-                    setSummaryError(
-                        "Unable to refresh department statistics."
-                    );
                 }
             } finally {
                 if (!ignore) {
@@ -194,9 +193,7 @@ function Departments() {
     }, [refreshVersion]);
 
     useEffect(() => {
-        if (loading || error ||
-            !hasAdministratorAccess(currentUser)
-        ) {
+        if (!canCreateDepartment) {
             return;
         }
 
@@ -206,14 +203,14 @@ function Departments() {
             try {
                 const data = await getDepartmentsAnalytics();
 
-                if (data === null) {
-                    throw new Error(
-                        "You do not have permission to view hospital department statistics."
-                    );
-                }
-
                 if (!ignore) {
+                    setSummaryDenied(data === null);
                     setSummary(data);
+                    if (data === null) {
+                        setSummaryError(
+                            "You do not have permission to view hospital department statistics."
+                        );
+                    }
                 }
             } catch (err) {
                 if (!ignore) {
@@ -231,7 +228,7 @@ function Departments() {
         return () => {
             ignore = true;
         };
-    }, [currentUser, loading, error]);
+    }, [canCreateDepartment, refreshVersion, summaryRetry]);
 
     useEffect(() => {
         if (loading || error || !currentUser) {
@@ -330,8 +327,14 @@ function Departments() {
         };
     }, []);
 
-    const canCreateDepartment =
-        hasAdministratorAccess(currentUser);
+    const directoryLoading = loading || (currentUser === undefined && !error);
+    const directoryError = error || (
+        currentUser === null ? "Unable to retrieve your profile." : null
+    );
+    const showActions = departments.some(
+        (department) => canManageDepartment(currentUser, department)
+    );
+    const columnCount = showActions ? 4 : 3;
 
     const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -503,7 +506,7 @@ function Departments() {
         setLoading(true);
         setError(null);
         setOpenMenuId(null);
-        setCurrentUser(null);
+        setCurrentUser(undefined);
 
         createRequest.current = null;
         setCreateLoading(false);
@@ -526,19 +529,25 @@ function Departments() {
         setRefreshVersion((previous) => previous + 1);
     }
 
+    function retrySummary() {
+        setSummaryLoading(true);
+        setSummaryError(null);
+        setSummaryRetry((previous) => previous + 1);
+    }
+
     function retryNotifications() {
         setNotificationStatus("loading");
         setNotificationRetry((attempt) => attempt + 1);
     }
 
     return (
-        <div className="cf-dashboard">
+        <div className="cf-dashboard departments-shell">
 
             <Sidebar />
 
             <div className="cf-page">
 
-                <Topbar>
+                <Topbar onProfileLoaded={setCurrentUser}>
                     <Notifications
                         showNotifications={showNotifications}
                         setShowNotifications={setShowNotifications}
@@ -587,10 +596,13 @@ function Departments() {
 
                     </section>
 
-                    {canCreateDepartment &&
-                        (summaryLoading || summaryError || summary) && (
+                    {canCreateDepartment && !summaryDenied && (
 
-                        <section className="cf-stats departments-stats">
+                        <section
+                            className="cf-stats departments-stats"
+                            aria-label="Department statistics"
+                            aria-busy={summaryLoading}
+                        >
 
                             <StatCard
                                 label="TOTAL DEPARTMENTS"
@@ -621,36 +633,6 @@ function Departments() {
                             />
 
                         </section>
-                    )}
-
-                    {canCreateDepartment && summaryError && (
-                        <div className="departments-analytics-error" role="alert">
-
-                            {summaryError}
-
-                            <button
-                                type="button"
-                                onClick={refreshDepartments}
-                            >
-                                Retry
-                            </button>
-
-                        </div>
-                    )}
-
-                    {departmentStatsError && (
-                        <div className="departments-analytics-error" role="alert">
-
-                            Some department statistics are unavailable.
-
-                            <button
-                                type="button"
-                                onClick={refreshDepartments}
-                            >
-                                Retry
-                            </button>
-
-                        </div>
                     )}
 
                     {successMessage && (
@@ -749,16 +731,16 @@ function Departments() {
                                         <th>Department</th>
                                         <th>Department Lead</th>
                                         <th>Staff Members</th>
-                                        <th>Actions</th>
+                                        {showActions && <th className="department-action-column">Actions</th>}
                                     </tr>
                                 </thead>
 
                                 <tbody>
 
-                                    {loading && (
+                                    {directoryLoading && (
                                         <tr>
                                             <td
-                                                colSpan={4}
+                                                colSpan={columnCount}
                                                 className="departments-table-message"
                                             >
                                                 Loading departments...
@@ -766,13 +748,13 @@ function Departments() {
                                         </tr>
                                     )}
 
-                                    {!loading && error && (
+                                    {!directoryLoading && directoryError && (
                                         <tr>
                                             <td
-                                                colSpan={4}
+                                                colSpan={columnCount}
                                                 className="departments-table-message departments-error"
                                             >
-                                                {error}
+                                                {directoryError}
 
                                                 <button
                                                     type="button"
@@ -784,10 +766,10 @@ function Departments() {
                                         </tr>
                                     )}
 
-                                    {!loading && !error && filteredDepartments.length === 0 && (
+                                    {!directoryLoading && !directoryError && filteredDepartments.length === 0 && (
                                         <tr>
                                             <td
-                                                colSpan={4}
+                                                colSpan={columnCount}
                                                 className="departments-table-message"
                                             >
                                                 {departments.length === 0
@@ -797,7 +779,7 @@ function Departments() {
                                         </tr>
                                     )}
 
-                                    {!loading && !error && filteredDepartments.map((department) => (
+                                    {!directoryLoading && !directoryError && filteredDepartments.map((department) => (
 
                                         <tr key={department.id}>
 
@@ -853,57 +835,59 @@ function Departments() {
                                                 </span>
                                             </td>
 
-                                            <td>
-                                                {canManageDepartment(currentUser, department) && (
-                                                    <div className="department-actions">
-                                                        <button
-                                                            type="button"
-                                                            id={`department-action-${department.id}`}
-                                                            className="department-action-trigger"
-                                                            aria-label={
-                                                                detailsLoadingId === department.id
-                                                                    ? `Loading details for ${department.name}`
-                                                                    : `Actions for ${department.name}`
-                                                            }
-                                                            aria-expanded={openMenuId === department.id}
-                                                            disabled={detailsLoadingId !== null || createLoading}
-                                                            onClick={() => toggleMenu(department.id)}
-                                                        >
-                                                            <span className="material-symbols-outlined">
-                                                                {detailsLoadingId === department.id
-                                                                    ? "hourglass_empty"
-                                                                    : "more_vert"}
-                                                            </span>
-                                                        </button>
+                                            {showActions && (
+                                                <td className="department-action-column">
+                                                    {canManageDepartment(currentUser, department) && (
+                                                        <div className="department-actions">
+                                                            <button
+                                                                type="button"
+                                                                id={`department-action-${department.id}`}
+                                                                className="department-action-trigger"
+                                                                aria-label={
+                                                                    detailsLoadingId === department.id
+                                                                        ? `Loading details for ${department.name}`
+                                                                        : `Actions for ${department.name}`
+                                                                }
+                                                                aria-expanded={openMenuId === department.id}
+                                                                disabled={detailsLoadingId !== null || createLoading}
+                                                                onClick={() => toggleMenu(department.id)}
+                                                            >
+                                                                <span className="material-symbols-outlined">
+                                                                    {detailsLoadingId === department.id
+                                                                        ? "hourglass_empty"
+                                                                        : "more_vert"}
+                                                                </span>
+                                                            </button>
 
-                                                        {openMenuId === department.id && (
-                                                            <div className="department-action-menu">
-                                                                <button
-                                                                    type="button"
-                                                                    className="department-action-option"
-                                                                    onClick={() => openDepartmentAction(department, "staff")}
-                                                                >
-                                                                    <span className="material-symbols-outlined">
-                                                                        group
-                                                                    </span>
-                                                                    Manage Staff
-                                                                </button>
+                                                            {openMenuId === department.id && (
+                                                                <div className="department-action-menu">
+                                                                    <button
+                                                                        type="button"
+                                                                        className="department-action-option"
+                                                                        onClick={() => openDepartmentAction(department, "staff")}
+                                                                    >
+                                                                        <span className="material-symbols-outlined">
+                                                                            group
+                                                                        </span>
+                                                                        Manage Staff
+                                                                    </button>
 
-                                                                <button
-                                                                    type="button"
-                                                                    className="department-action-option"
-                                                                    onClick={() => openDepartmentAction(department, "transfer")}
-                                                                >
-                                                                    <span className="material-symbols-outlined">
-                                                                        manage_accounts
-                                                                    </span>
-                                                                    Transfer Administration
-                                                                </button>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </td>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="department-action-option"
+                                                                        onClick={() => openDepartmentAction(department, "transfer")}
+                                                                    >
+                                                                        <span className="material-symbols-outlined">
+                                                                            manage_accounts
+                                                                        </span>
+                                                                        Transfer Administration
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </td>
+                                            )}
 
                                         </tr>
 
@@ -915,7 +899,7 @@ function Departments() {
 
                         </div>
 
-                        {!loading && !error && (
+                        {!directoryLoading && !directoryError && (
                             <div className="departments-directory-footer">
                                 Showing {filteredDepartments.length} of{" "}
                                 {departments.length} departments
@@ -923,6 +907,36 @@ function Departments() {
                         )}
 
                     </section>
+
+                    {canCreateDepartment && summaryError && (
+                        <div className="departments-analytics-error" role="alert">
+
+                            {summaryError}
+
+                            <button
+                                type="button"
+                                onClick={retrySummary}
+                            >
+                                Retry
+                            </button>
+
+                        </div>
+                    )}
+
+                    {departmentStatsError && (
+                        <div className="departments-analytics-error" role="alert">
+
+                            Some department statistics are unavailable.
+
+                            <button
+                                type="button"
+                                onClick={refreshDepartments}
+                            >
+                                Retry
+                            </button>
+
+                        </div>
+                    )}
 
                 </main>
 
