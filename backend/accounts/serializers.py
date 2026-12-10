@@ -158,39 +158,8 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "avatar",
             "status",
             "date_joined",
-            "phone_number",
-            "show_phone_number",
         ]
         read_only_fields = fields
-
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-
-        request = self.context.get("request")
-        viewer = request.user if request is not None else None
-
-        is_owner = (
-            viewer is not None
-            and viewer.is_authenticated
-            and viewer.pk == instance.pk
-        )
-
-        is_approved_staff = (
-            viewer is not None
-            and viewer.is_authenticated
-            and viewer.is_active
-            and viewer.approval_status == "approved"
-        )
-
-        if not is_owner:
-            data.pop("show_phone_number", None)
-
-        if not is_owner and not (
-            is_approved_staff and instance.show_phone_number
-        ):
-            data.pop("phone_number", None)
-
-        return data
 
 class DepartmentMembershipSummarySerializer(
     serializers.ModelSerializer
@@ -270,8 +239,6 @@ class UpdateProfileSerializer(serializers.ModelSerializer):
             "name",
             "email",
             "avatar",
-            "phone_number",
-            "show_phone_number",
         ]
 
 class StaffListSerializer(serializers.ModelSerializer):

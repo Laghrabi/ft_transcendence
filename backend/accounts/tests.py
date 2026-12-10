@@ -3,11 +3,9 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from django.test import TestCase, Client, override_settings
 import json
-from types import SimpleNamespace
 from django.contrib.auth.models import AnonymousUser
-from .serializers import UserProfileSerializer
 from django.urls import reverse
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models.deletion import ProtectedError
 from organizations.models import (
     Department,
@@ -3114,31 +3112,11 @@ class UserProfileTests(APITestCase):
             email="owner@example.com",
             name="Profile Owner",
             password="StrongTestPassword123!",
-            phone_number="+212612345678",
-            show_phone_number=False,
-            approval_status="approved",
-            is_active=True,
-        )
-
-        self.viewer = User.objects.create_user(
-            email="viewer@example.com",
-            name="Other Staff",
-            password="StrongTestPassword123!",
             approval_status="approved",
             is_active=True,
         )
 
         self.url = "/api/auth/me/"
-
-    def serialize_profile(self, viewer):
-        request = SimpleNamespace(user=viewer)
-
-        serializer = UserProfileSerializer(
-            self.owner,
-            context={"request": request},
-        )
-
-        return serializer.data
 
     def test_approved_user_can_get_own_profile(self):
         self.client.force_authenticate(user=self.owner)
@@ -3152,18 +3130,8 @@ class UserProfileTests(APITestCase):
         self.assertEqual(response.data["status"], "offline")
         self.assertIn("avatar", response.data)
         self.assertIn("date_joined", response.data)
-
-    def test_owner_can_see_private_phone_number(self):
-        self.client.force_authenticate(user=self.owner)
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.data["phone_number"],
-            "+212612345678",
-        )
-        self.assertFalse(response.data["show_phone_number"])
+        self.assertNotIn("phone_number", response.data)
+        self.assertNotIn("show_phone_number", response.data)
 
     def test_unauthenticated_user_cannot_get_profile(self):
         response = self.client.get(self.url)
@@ -3200,54 +3168,6 @@ class UserProfileTests(APITestCase):
 
         self.assertEqual(response.status_code, 403)
 
-    def test_other_staff_cannot_see_private_phone(self):
-        data = self.serialize_profile(self.viewer)
-
-        self.assertNotIn("phone_number", data)
-        self.assertNotIn("show_phone_number", data)
-        self.assertEqual(data["name"], self.owner.name)
-
-    def test_other_staff_can_see_public_phone(self):
-        self.owner.show_phone_number = True
-        self.owner.save(update_fields=["show_phone_number"])
-
-        data = self.serialize_profile(self.viewer)
-
-        self.assertEqual(
-            data["phone_number"],
-            "+212612345678",
-        )
-        self.assertNotIn("show_phone_number", data)
-
-    def test_pending_viewer_cannot_see_public_phone(self):
-        self.owner.show_phone_number = True
-        self.owner.save(update_fields=["show_phone_number"])
-
-        self.viewer.approval_status = "pending"
-        self.viewer.save(update_fields=["approval_status"])
-
-        data = self.serialize_profile(self.viewer)
-
-        self.assertNotIn("phone_number", data)
-        self.assertNotIn("show_phone_number", data)
-
-    def test_anonymous_viewer_cannot_see_public_phone(self):
-        self.owner.show_phone_number = True
-        self.owner.save(update_fields=["show_phone_number"])
-
-        data = self.serialize_profile(AnonymousUser())
-
-        self.assertNotIn("phone_number", data)
-        self.assertNotIn("show_phone_number", data)
-
-    def test_missing_request_hides_private_information(self):
-        serializer = UserProfileSerializer(self.owner)
-
-        data = serializer.data
-
-        self.assertNotIn("phone_number", data)
-        self.assertNotIn("show_phone_number", data)
-
 
 class UpdateProfileTests(APITestCase):
 
@@ -3259,8 +3179,6 @@ class UpdateProfileTests(APITestCase):
             name="Original Name",
             password="StrongTestPassword123!",
             avatar="https://example.com/old.png",
-            phone_number="+212612345678",
-            show_phone_number=False,
             approval_status="approved",
             is_active=True,
         )
@@ -3290,19 +3208,20 @@ class UpdateProfileTests(APITestCase):
             self.user.avatar,
             "https://example.com/new.png",
         )
-        self.assertEqual(
-            self.user.phone_number,
-            "+212698765432",
-        )
-        self.assertTrue(self.user.show_phone_number)
+        self.assertEqual(response.data["name"], "Updated Name")
+        self.assertEqual(response.data["avatar"], "https://example.com/new.png")
+        self.assertNotIn("phone_number", response.data)
+        self.assertNotIn("show_phone_number", response.data)
 
-        self.assertEqual(
-            response.data["name"],
-            "Updated Name",
-        )
-        self.assertTrue(
-            response.data["show_phone_number"]
-        )
+        with connection.cursor() as cursor:
+            columns = {
+                column.name
+                for column in connection.introspection.get_table_description(
+                    cursor, self.user._meta.db_table
+                )
+            }
+        self.assertNotIn("phone_number", columns)
+        self.assertNotIn("show_phone_number", columns)
 
     def test_partial_update_preserves_other_fields(self):
         self.client.force_authenticate(user=self.user)
@@ -3319,54 +3238,9 @@ class UpdateProfileTests(APITestCase):
 
         self.assertEqual(self.user.name, "New Name")
         self.assertEqual(
-            self.user.phone_number,
-            "+212612345678",
-        )
-        self.assertFalse(self.user.show_phone_number)
-        self.assertEqual(
             self.user.avatar,
             "https://example.com/old.png",
         )
-
-    def test_user_can_remove_optional_phone_number(self):
-        self.client.force_authenticate(user=self.user)
-
-        response = self.client.patch(
-            self.url,
-            {"phone_number": ""},
-            format="json",
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.user.refresh_from_db()
-
-        self.assertEqual(self.user.phone_number, "")
-
-    def test_user_can_change_phone_visibility(self):
-        self.client.force_authenticate(user=self.user)
-
-        response = self.client.patch(
-            self.url,
-            {"show_phone_number": True},
-            format="json",
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.user.refresh_from_db()
-        self.assertTrue(self.user.show_phone_number)
-
-        response = self.client.patch(
-            self.url,
-            {"show_phone_number": False},
-            format="json",
-        )
-
-        self.assertEqual(response.status_code, 200)
-
-        self.user.refresh_from_db()
-        self.assertFalse(self.user.show_phone_number)
 
     def test_empty_name_is_rejected(self):
         self.client.force_authenticate(user=self.user)
@@ -3382,39 +3256,6 @@ class UpdateProfileTests(APITestCase):
 
         self.user.refresh_from_db()
         self.assertEqual(self.user.name, "Original Name")
-
-    def test_phone_number_exceeding_max_length_is_rejected(self):
-        self.client.force_authenticate(user=self.user)
-
-        response = self.client.patch(
-            self.url,
-            {"phone_number": "1" * 21},
-            format="json",
-        )
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("phone_number", response.data)
-
-        self.user.refresh_from_db()
-        self.assertEqual(
-            self.user.phone_number,
-            "+212612345678",
-        )
-
-    def test_invalid_phone_visibility_is_rejected(self):
-        self.client.force_authenticate(user=self.user)
-
-        response = self.client.patch(
-            self.url,
-            {"show_phone_number": "invalid-value"},
-            format="json",
-        )
-
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("show_phone_number", response.data)
-
-        self.user.refresh_from_db()
-        self.assertFalse(self.user.show_phone_number)
 
     def test_user_cannot_modify_protected_fields(self):
         self.client.force_authenticate(user=self.user)
@@ -3668,8 +3509,6 @@ class StaffProfileTests(APITestCase):
             email="target@example.com",
             name="Target Staff",
             password="StrongTestPassword123!",
-            phone_number="+212612345678",
-            show_phone_number=False,
             approval_status="approved",
             is_active=True,
         )
@@ -3691,48 +3530,8 @@ class StaffProfileTests(APITestCase):
         self.assertIn("avatar", response.data)
         self.assertIn("status", response.data)
         self.assertIn("date_joined", response.data)
-
-    def test_private_phone_is_hidden_from_other_staff(self):
-        self.client.force_authenticate(user=self.viewer)
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
         self.assertNotIn("phone_number", response.data)
-
-    def test_public_phone_is_visible_to_approved_staff(self):
-        self.target.show_phone_number = True
-        self.target.save(update_fields=["show_phone_number"])
-
-        self.client.force_authenticate(user=self.viewer)
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.data["phone_number"],
-            "+212612345678",
-        )
-
-    def test_phone_visibility_setting_is_hidden_from_other_staff(self):
-        self.client.force_authenticate(user=self.viewer)
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
         self.assertNotIn("show_phone_number", response.data)
-
-    def test_owner_can_view_own_private_phone(self):
-        self.client.force_authenticate(user=self.target)
-
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.data["phone_number"],
-            "+212612345678",
-        )
-        self.assertFalse(response.data["show_phone_number"])
 
     def test_nonexistent_staff_returns_404(self):
         self.client.force_authenticate(user=self.viewer)
@@ -3829,8 +3628,6 @@ class StaffListTests(APITestCase):
             email="staff@example.com",
             name="Approved Staff",
             password="StrongTestPassword123!",
-            phone_number="+212612345678",
-            show_phone_number=True,
             approval_status="approved",
             is_active=True,
         )

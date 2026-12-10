@@ -37,16 +37,6 @@ class User(AbstractUser):
         default="pending"
     )
 
-    phone_number = models.CharField(
-        max_length=20,
-        blank=True,
-        default=""
-    )
-
-    show_phone_number = models.BooleanField(
-        default=False
-    )
-
     requested_department = models.ForeignKey(
         "organizations.Department",
         on_delete=models.PROTECT,
