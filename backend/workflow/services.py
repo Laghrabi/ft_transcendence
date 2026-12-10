@@ -2,7 +2,6 @@ from accounts.permissions  import (
     can_create_task , 
     can_create_case, 
     can_update_case, 
-    can_manage_department, 
     can_close_case,
     can_start_task,
     can_complete_task,
@@ -14,7 +13,8 @@ from accounts.permissions  import (
     can_report_blocker,
     can_view_task,
     can_view_blocker,
-    can_resolve_blocker
+    can_resolve_blocker,
+    is_active_approved_user
 )
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from .models import Task, Case, Blocker
@@ -22,7 +22,18 @@ from django.db import transaction
 from collaboration.services.events import handle_event
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from analytics.broadcast import broadcast_analytics_update
 
+
+
+def _get_locked_case_and_task(task_id):
+
+    task = get_object_or_404(Task, id=task_id)
+
+    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
+    task = get_object_or_404(Task.objects.select_for_update(), id=task_id, case=case)
+
+    return case, task
 
 
 @transaction.atomic
@@ -47,6 +58,7 @@ def create_task(user, data):
         task_id=created_task.id, 
         case_id=created_task.case_id, 
         )
+    broadcast_analytics_update(created_task.assigned_department_id)
     return created_task
 
 
@@ -69,6 +81,9 @@ def create_case(user, data):
     )
     first_task_data["case"] = created_case
     create_task(user, first_task_data)
+
+    broadcast_analytics_update(created_case.lead_department_id)
+
     return created_case
 
 
@@ -77,14 +92,24 @@ def update_case(user, case_id, data):
     case = get_object_or_404(Case.objects.select_for_update(),id=case_id)
     if not can_update_case(user, case):
         raise PermissionDenied("You cannot update the case.")
-    # if "lead_department" in data:
-    #     if data["lead_department"].id != case.lead_department_id:
-    #         if not can_manage_department(user, case.lead_department_id):
-    #             raise PermissionDenied("You cannot change the lead department.")
     for field, value in data.items():
         setattr(case, field, value)
-        
+
     case.save()
+
+    recipients = {case.created_by}
+    active_tasks = case.tasks.filter(status__in=Task.ACTIVE_STATUSES).select_related("current_assignee")
+    for task in active_tasks:
+        recipients.add(task.current_assignee)
+    recipients.discard(user)
+    for target in recipients:
+        if target is None or not is_active_approved_user(target):
+            continue
+        handle_event(
+            event_type="case.updated",
+            recipient=target,
+            case_id=case.id
+        )
     return case
 
 @transaction.atomic
@@ -99,14 +124,20 @@ def close_case(user, case_id):
     case.completed_at = timezone.now()
 
     case.save()
+
+    if case.created_by != user:
+        handle_event(
+            event_type="case.completed",
+            recipient=case.created_by,
+            case_id=case.id
+        )
+    broadcast_analytics_update(case.lead_department_id)
     return case
 
 @transaction.atomic
 def start_task(user, task_id):
 
-    task = get_object_or_404(Task, id=task_id)
-    case = get_object_or_404(Case.objects.select_for_update(), id=task.case_id)
-    task = get_object_or_404(Task.objects.select_for_update(), id=task_id, case=case)
+    _, task = _get_locked_case_and_task(task_id)
 
     if not can_start_task(user, task):
         raise PermissionDenied("You cannot start the task.")
@@ -115,15 +146,22 @@ def start_task(user, task_id):
     task.started_at = timezone.now()
 
     task.save()
+    if task.original_assigner != user:
+        handle_event(
+            event_type="task.started",
+            recipient=task.original_assigner,
+            task_id=task.id,
+            case_id=task.case_id
+        )
+    broadcast_analytics_update(task.assigned_department_id)
+
     return task
 
 
 @transaction.atomic
 def complete_task(user, task_id):
 
-    task = get_object_or_404(Task, id=task_id)
-    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
-    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+    _, task = _get_locked_case_and_task(task_id)
 
     if not can_complete_task(user, task):
         raise PermissionDenied("You cannot complete this task.")
@@ -132,14 +170,21 @@ def complete_task(user, task_id):
     task.completed_at = timezone.now()
 
     task.save()
+
+    if task.original_assigner != user:
+        handle_event(
+            event_type="task.completed",
+            recipient=task.original_assigner,
+            task_id=task.id,
+            case_id=task.case_id
+        )
+    broadcast_analytics_update(task.assigned_department_id)
     return task
 
 @transaction.atomic
 def update_task(user, task_id, data):
 
-    task = get_object_or_404(Task, id=task_id)
-    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
-    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+    _, task = _get_locked_case_and_task(task_id)
 
     if not can_update_task(user, task):
         raise PermissionDenied("You cannot update this task.")
@@ -148,14 +193,29 @@ def update_task(user, task_id, data):
         setattr(task, field, value)
         
     task.save()
+
+    recipients = {
+        task.original_assigner,
+        task.current_assignee
+    }
+    recipients.discard(user)
+    for target in recipients:
+        if target is None or not is_active_approved_user(target):
+            continue
+        handle_event(
+            event_type="task.updated",
+            recipient=target,
+            task_id=task.id,
+            case_id=task.case_id
+        )
+
+    broadcast_analytics_update(task.assigned_department_id)
     return task
 
 @transaction.atomic
 def cancel_task(user, task_id):
 
-    task = get_object_or_404(Task, id=task_id)
-    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
-    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+    _, task = _get_locked_case_and_task(task_id)
 
     if not can_cancel_task(user, task):
         raise PermissionDenied("You cannot cancel this task.")
@@ -164,30 +224,47 @@ def cancel_task(user, task_id):
     task.cancelled_at = timezone.now()
 
     task.save()
+    if task.current_assignee != user:
+        handle_event(
+            event_type="task.cancelled",
+            recipient=task.current_assignee,
+            task_id=task.id,
+            case_id=task.case_id
+        )
+    broadcast_analytics_update(task.assigned_department_id)
     return task
 
 @transaction.atomic
 def reassign_task(user, task_id, data):
 
-    task = get_object_or_404(Task, id=task_id)
-
-    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
-    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+    _, task = _get_locked_case_and_task(task_id)
 
     new_assignee = data["current_assignee"]
     new_department = data.get("assigned_department", task.assigned_department)
 
     if not can_reassign_task(user, task, new_assignee, new_department):
         raise PermissionDenied("You cannot reassign this task.")
-
+    
+    old_assignee = task.current_assignee
+    old_department_id = task.assigned_department_id
     task.current_assignee = new_assignee
     task.assigned_department = new_department
 
     task.save()
 
-    if new_assignee != user:
-        handle_event(event_type="task.reassigned",recipient=new_assignee,task_id=task.id,case_id=task.case_id)
+    recipients = {old_assignee, new_assignee}
+    recipients.discard(user)
 
+    for target in recipients:
+        if target is None or not is_active_approved_user(target):
+            continue
+        handle_event(
+            event_type="task.reassigned",
+            recipient=target,
+            task_id=task.id,
+            case_id=task.case_id
+        )
+    broadcast_analytics_update(task.assigned_department_id, old_department_id)
     return task
 
 
@@ -195,9 +272,7 @@ def reassign_task(user, task_id, data):
 @transaction.atomic
 def exceptionally_reassign_task(user, task_id, data):
 
-    task = get_object_or_404(Task, id=task_id)
-    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
-    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+    _, task = _get_locked_case_and_task(task_id)
 
     new_assignee = data["current_assignee"]
     new_department = data.get("assigned_department",task.assigned_department)
@@ -205,23 +280,35 @@ def exceptionally_reassign_task(user, task_id, data):
 
     if not can_exceptionally_reassign_task(user,task,new_assignee,new_department,reason):
         raise PermissionDenied("You cannot exceptionally reassign this task.")
-
+    
+    old_department_id = task.assigned_department_id
+    old_assignee = task.current_assignee
+    
     task.current_assignee = new_assignee
     task.assigned_department = new_department
 
     task.save()
 
-    if new_assignee != user:
-        handle_event(event_type="task.reassigned",recipient=new_assignee,task_id=task.id,case_id=task.case_id)
+    recipients = {old_assignee, new_assignee}
+    recipients.discard(user)
+
+    for target in recipients:
+        if target is None or not is_active_approved_user(target):
+            continue
+        handle_event(
+            event_type="task.reassigned",
+            recipient=target,
+            task_id=task.id,
+            case_id=task.case_id
+        )
+    broadcast_analytics_update(task.assigned_department_id, old_department_id)
 
     return task
 
 @transaction.atomic
 def exceptionally_cancel_task(user, task_id, data):
 
-    task = get_object_or_404(Task, id=task_id)
-    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
-    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+    case, task = _get_locked_case_and_task(task_id)
 
     reason = data["reason"]
 
@@ -232,6 +319,14 @@ def exceptionally_cancel_task(user, task_id, data):
     task.cancelled_at = timezone.now()
 
     task.save()
+    if task.current_assignee != user:
+        handle_event(
+            event_type="task.cancelled",
+            recipient=task.current_assignee,
+            task_id=task.id,
+            case_id=task.case_id
+        )
+    broadcast_analytics_update(task.assigned_department_id, case.lead_department_id)
 
     return task
 
@@ -239,9 +334,7 @@ def exceptionally_cancel_task(user, task_id, data):
 @transaction.atomic
 def report_blocker(*,user, task_id, reason, description=""):
 
-    task = get_object_or_404(Task, id=task_id)
-    case = get_object_or_404(Case.objects.select_for_update(),id=task.case_id)
-    task = get_object_or_404(Task.objects.select_for_update(),id=task_id,case=case)
+    case, task = _get_locked_case_and_task(task_id)
 
     if case.status != Case.Status.OPEN:
         raise PermissionDenied("Cannot report a blocker on a closed case.")
@@ -263,6 +356,7 @@ def report_blocker(*,user, task_id, reason, description=""):
             case_id=case.id,
             blocker_id=blocker.id
         )
+    broadcast_analytics_update(task.assigned_department_id, case.lead_department_id)
 
     return blocker
 
@@ -325,6 +419,7 @@ def resolve_blocker(*, user, blocker_id):
             case_id=case.id,
             blocker_id=blocker.id
         )
+    broadcast_analytics_update(task.assigned_department_id, case.lead_department_id)
 
     return blocker
 
