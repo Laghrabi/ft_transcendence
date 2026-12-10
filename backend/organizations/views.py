@@ -30,6 +30,7 @@ from .serializers import (
 )
 from django.db.models import Q, Prefetch
 from workflow.models import Task
+from collaboration.services.events import handle_event
 
 def _save_department(serializer):
     """
@@ -129,7 +130,12 @@ class DepartmentListCreateView(APIView):
         serializer.is_valid(raise_exception=True)
 
         with transaction.atomic():
-            _save_department(serializer)
+            department = _save_department(serializer)
+            handle_event(
+                event_type="department.created",
+                recipient=serializer.validated_data["administrator"],
+                department_name=department.name,
+            )
 
         return Response(
             serializer.data,
@@ -313,6 +319,12 @@ class DepartmentMembershipListCreateView(APIView):
                 department=department,
                 role=user.requested_role
             )
+            handle_event(
+                event_type="department.member_added",
+                recipient=user,
+                department_name=department.name,
+                role_name=user.requested_role.name,
+            )
 
         return Response(
             serializer.data,
@@ -425,7 +437,13 @@ class DepartmentMembershipDetailView(APIView):
                     status=status.HTTP_409_CONFLICT
                 )
 
+            recipient = membership.user
             membership.delete()
+            handle_event(
+                event_type="department.member_removed",
+                recipient=recipient,
+                department_name=department.name,
+            )
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -652,6 +670,16 @@ class TransferDepartmentAdministratorView(APIView):
                 )
 
             department.save(update_fields=["updated_at"])
+            handle_event(
+                event_type="department.admin_assigned",
+                recipient=new_administrator,
+                department_name=department.name,
+            )
+            handle_event(
+                event_type="department.admin_removed",
+                recipient=previous_administrator,
+                department_name=department.name,
+            )
 
         return Response(
             data={

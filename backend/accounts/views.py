@@ -1,3 +1,5 @@
+import logging
+
 from rest_framework.views import APIView
 from django.contrib.auth import authenticate, login, logout, get_user_model
 from rest_framework.response import Response
@@ -30,7 +32,10 @@ from .serializers import (
     StaffDetailsSerializer,
     CurrentUserSerializer,
 )
+from collaboration.services.events import handle_event
 from workflow.models import Task
+
+logger = logging.getLogger(__name__)
 
 
 def _staff_details_queryset():
@@ -209,8 +214,31 @@ class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = _save_user(serializer)
-        
+        department = serializer.validated_data["requested_department"]
+        with transaction.atomic():
+            user = _save_user(serializer)
+            administrators = list(
+                DepartmentMembership.objects.filter(
+                    department=department,
+                    department__is_active=True,
+                    role__name="Administrator",
+                    user__is_active=True,
+                    user__approval_status="approved",
+                ).select_related("user")[:2]
+            )
+            if len(administrators) == 1:
+                handle_event(
+                    event_type="registration.requested",
+                    recipient=administrators[0].user,
+                    department_name=department.name,
+                )
+            elif administrators:
+                logger.warning(
+                    "Multiple eligible administrators for department %s; "
+                    "registration notification skipped.",
+                    department.pk,
+                )
+
         return Response(
             data={
                 "message": "Registration successful. Awaiting administrator approval.",
