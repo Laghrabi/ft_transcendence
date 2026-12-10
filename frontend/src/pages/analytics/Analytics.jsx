@@ -3,9 +3,10 @@ import Topbar from "../../components/common/Topbar";
 import "../../styles/Dashboard.css";
 import "../../styles/Analytics.css";
 import StatCard from "../../components/common/StatCard";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getAnalyticsSummary, exportAnalytics } from "../../api/analytics";
 import { getCurrentUser, getDepartments } from "../../api/auth";
+import Notifications from "../../components/common/Notifications";
 
 export default function Analytics() {
 
@@ -18,6 +19,12 @@ export default function Analytics() {
     const [selectedCaseSegment, setSelectedCaseSegment] = useState("closed");
     const [selectedTaskSegment, setSelectedTaskSegment] = useState("atRisk");
 
+    const [showNotifications, setShowNotifications] = useState(false);
+    const [notificationStatus, setNotificationStatus] = useState("loading");
+    const [notificationRetry, setNotificationRetry] = useState(0);
+    const [readStatus, setReadStatus] = useState({});
+
+    const notificationButton = useRef(null);
 
     const closureRate = analytics?.closure_rate ?? 0;
     const totalCases = analytics?.total_cases ?? 0;
@@ -161,6 +168,12 @@ useEffect(() => {
         };
     }, []);
 
+
+function retryNotifications() {
+    setNotificationStatus("loading");
+    setNotificationRetry((attempt) => attempt + 1);
+}
+
     return (
         <div className="cf-dashboard cf-analytics">
 
@@ -168,7 +181,18 @@ useEffect(() => {
 
         <div className="cf-page">
 
-                <Topbar />
+                    <Topbar>
+                        <Notifications
+                            showNotifications={showNotifications}
+                            setShowNotifications={setShowNotifications}
+                            notificationButton={notificationButton}
+                            notificationStatus={notificationStatus}
+                            setNotificationStatus={setNotificationStatus}
+                            notificationRetry={notificationRetry}
+                            retryNotifications={retryNotifications}
+                            readStatus={readStatus}
+                            setReadStatus={setReadStatus}/>
+                    </Topbar>
 
             <main className="cf-main">
 
