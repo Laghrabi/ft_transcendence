@@ -156,7 +156,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "name",
             "email",
             "avatar",
-            "status",
             "date_joined",
         ]
         read_only_fields = fields
@@ -285,7 +284,6 @@ class StaffListSerializer(serializers.ModelSerializer):
             "name",
             "email",
             "avatar",
-            "status",
             "is_active",
             "profession",
             "is_department_admin",

@@ -3127,7 +3127,7 @@ class UserProfileTests(APITestCase):
         self.assertEqual(response.data["id"], self.owner.id)
         self.assertEqual(response.data["name"], self.owner.name)
         self.assertEqual(response.data["email"], self.owner.email)
-        self.assertEqual(response.data["status"], "offline")
+        self.assertNotIn("status", response.data)
         self.assertIn("avatar", response.data)
         self.assertIn("date_joined", response.data)
         self.assertNotIn("phone_number", response.data)
@@ -3280,7 +3280,7 @@ class UpdateProfileTests(APITestCase):
         self.assertTrue(self.user.is_active)
         self.assertFalse(self.user.is_staff)
         self.assertFalse(self.user.is_superuser)
-        self.assertEqual(self.user.status, "offline")
+        self.assertNotIn("status", response.data)
 
     def test_user_can_only_update_own_profile(self):
         User = get_user_model()
@@ -3528,7 +3528,7 @@ class StaffProfileTests(APITestCase):
         self.assertEqual(response.data["name"], self.target.name)
         self.assertEqual(response.data["email"], self.target.email)
         self.assertIn("avatar", response.data)
-        self.assertIn("status", response.data)
+        self.assertNotIn("status", response.data)
         self.assertIn("date_joined", response.data)
         self.assertNotIn("phone_number", response.data)
         self.assertNotIn("show_phone_number", response.data)
@@ -3716,7 +3716,7 @@ class StaffListTests(APITestCase):
         self.assertIsNotNone(staff)
         self.assertEqual(
             set(staff.keys()),
-            {"id", "name", "email", "avatar", "status"},
+            {"id", "name", "email", "avatar"},
         )
 
         self.assertEqual(
@@ -3873,7 +3873,6 @@ class StaffListTests(APITestCase):
                 "name",
                 "email",
                 "avatar",
-                "status",
                 "is_active",
                 "profession",
                 "is_department_admin",

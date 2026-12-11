@@ -26,11 +26,6 @@ class User(AbstractUser):
         blank=True
     )
 
-    status = models.CharField(
-        max_length=20,
-        default="offline"
-    )
-
     approval_status = models.CharField(
         max_length=10,
         choices=APPROVAL_CHOICES,
