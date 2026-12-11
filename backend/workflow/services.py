@@ -23,8 +23,20 @@ from collaboration.services.events import handle_event
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from analytics.broadcast import broadcast_analytics_update
+from django.contrib.auth import get_user_model
 
+def _lock_assignee(assignee):
+    User = get_user_model()
 
+    if assignee is None or assignee.pk is None:
+        raise ValidationError({"current_assignee": "This user no longer exists."})
+
+    locked_assignee = User.objects.select_for_update().filter(pk=assignee.pk).first()
+
+    if locked_assignee is None:
+        raise ValidationError({"current_assignee": "This user no longer exists."})
+
+    return locked_assignee
 
 def _get_locked_case_and_task(task_id):
 
@@ -39,14 +51,16 @@ def _get_locked_case_and_task(task_id):
 @transaction.atomic
 def create_task(user, data):
 
-    case =  Case.objects.select_for_update().get(id=data["case"].id)
-    if not can_create_task(user,case, data["current_assignee"], data["assigned_department"]):
+    case = Case.objects.select_for_update().get(id=data["case"].id)
+    assignee = _lock_assignee(data["current_assignee"])
+
+    if not can_create_task(user, case, assignee, data["assigned_department"]):
         raise PermissionDenied("You cannot create this task.")
     created_task = Task.objects.create(
         case=case,
         title=data["title"],
         description=data.get("description", ""),
-        current_assignee=data["current_assignee"],
+        current_assignee=assignee,
         assigned_department=data["assigned_department"],
         due_at=data.get("due_at", None),
         original_assigner=user,
@@ -239,7 +253,7 @@ def reassign_task(user, task_id, data):
 
     _, task = _get_locked_case_and_task(task_id)
 
-    new_assignee = data["current_assignee"]
+    new_assignee = _lock_assignee(data["current_assignee"])
     new_department = data.get("assigned_department", task.assigned_department)
 
     if not can_reassign_task(user, task, new_assignee, new_department):
@@ -274,7 +288,7 @@ def exceptionally_reassign_task(user, task_id, data):
 
     _, task = _get_locked_case_and_task(task_id)
 
-    new_assignee = data["current_assignee"]
+    new_assignee = _lock_assignee(data["current_assignee"])
     new_department = data.get("assigned_department",task.assigned_department)
     reason = data["reason"]
 
