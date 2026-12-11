@@ -16,7 +16,7 @@ from organizations.serializers import (
     RolePermissionSerializer,
     TransferDepartmentAdministratorSerializer,
 )
-from .permissions import can_be_department_admin
+from .permissions import can_be_department_admin, can_delete_staff_accounts, can_edit_staff
 
 
 def _has_active_admin_role(user):
@@ -241,6 +241,30 @@ class UpdateProfileSerializer(serializers.ModelSerializer):
             "avatar",
         ]
 
+class AdminStaffEditSerializer(serializers.ModelSerializer):
+    email = NormalizedEmailField(
+        max_length=255,
+        validators=[UniqueValidator(queryset=User.objects.all())],
+    )
+
+    class Meta:
+        model = User
+        fields = ["name", "email"]
+
+    def validate(self, attrs):
+        if self.initial_data.keys() - self.fields.keys():
+            raise serializers.ValidationError("Only name and email can be edited.")
+        if not attrs:
+            raise serializers.ValidationError("Supply a name or email to update.")
+        return attrs
+
+    def update(self, instance, validated_data):
+        instance.name = validated_data.get("name", instance.name)
+        instance.email = validated_data.get("email", instance.email)
+        instance.save(update_fields=validated_data.keys())
+        return instance
+
+
 class StaffListSerializer(serializers.ModelSerializer):
     """
     Serialize basic information of staff members for the staff directory.
@@ -277,6 +301,8 @@ class AdminStaffListSerializer(StaffListSerializer):
     administrative action permissions.
     """
 
+    can_edit = serializers.SerializerMethodField()
+    can_request_delete = serializers.SerializerMethodField()
     can_activate = serializers.SerializerMethodField()
     can_deactivate = serializers.SerializerMethodField()
     can_be_department_admin = serializers.SerializerMethodField()
@@ -284,6 +310,8 @@ class AdminStaffListSerializer(StaffListSerializer):
     class Meta:
         model = User
         fields = StaffListSerializer.Meta.fields + [
+            "can_edit",
+            "can_request_delete",
             "can_activate",
             "can_deactivate",
             "can_be_department_admin",
@@ -292,6 +320,21 @@ class AdminStaffListSerializer(StaffListSerializer):
 
     def get_can_be_department_admin(self, obj):
         return can_be_department_admin(obj)
+
+    def get_can_request_delete(self, obj):
+        request = self.context.get("request")
+        return (
+            request is not None
+            and can_delete_staff_accounts(request.user)
+            and obj.approval_status == "approved"
+            and not obj.is_superuser
+        )
+
+    def get_can_edit(self, obj):
+        request = self.context.get("request")
+        return request is not None and can_edit_staff(
+            request.user, obj, self.context.get("managed_department_ids", set())
+        )
 
     def get_can_activate(self, obj):
         return (

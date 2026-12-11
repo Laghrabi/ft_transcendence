@@ -9,17 +9,21 @@ from django.utils.decorators import method_decorator
 from django.middleware.csrf import get_token
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
-from django.db.models import Prefetch
+from django.db.models import Prefetch, prefetch_related_objects
+from django.db.models.deletion import Collector, ProtectedError, RestrictedError
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.shortcuts import get_object_or_404
 from django.db import IntegrityError, transaction
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from .models import User
 from organizations.models import Department, DepartmentMembership
 from .permissions import (
     IsApprovedUser,
     _active_admin_memberships,
     can_manage_department,
+    can_edit_staff,
+    can_delete_staff_accounts,
+    is_active_approved_user,
     can_view_inactive_staff,
 )
 from .serializers import (
@@ -29,10 +33,12 @@ from .serializers import (
     UpdateProfileSerializer,
     StaffListSerializer,
     AdminStaffListSerializer,
+    AdminStaffEditSerializer,
     StaffDetailsSerializer,
     CurrentUserSerializer,
 )
 from collaboration.services.events import handle_event
+from collaboration.websocket_security import disconnect_user_websockets
 from workflow.models import Task
 
 logger = logging.getLogger(__name__)
@@ -187,25 +193,18 @@ class MeView(APIView):
         return Response(serializer.data)
 
     def patch(self, request):
-        serializer = UpdateProfileSerializer(
-            request.user,
-            data=request.data,
-            partial=True,
-        )
+        with transaction.atomic():
+            # Serialize profile writes with deletion so a stale instance cannot be saved.
+            user = User.objects.select_for_update().filter(pk=request.user.pk).first()
+            if not is_active_approved_user(user):
+                raise PermissionDenied()
+            serializer = UpdateProfileSerializer(user, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            _save_user(serializer)
 
-        serializer.is_valid(raise_exception=True)
-        _save_user(serializer)
-
-        user = _staff_details_queryset().get(
-            pk=request.user.pk
-        )
-
-        profile_serializer = CurrentUserSerializer(
-            user,
-            context={"request": request},
-        )
-
-        return Response(profile_serializer.data)
+            user = _staff_details_queryset().get(pk=user.pk)
+            profile_serializer = CurrentUserSerializer(user, context={"request": request})
+            return Response(profile_serializer.data)
 
 @method_decorator(csrf_protect, name="dispatch")
 class RegisterView(APIView):
@@ -601,6 +600,151 @@ class StaffListView(APIView):
             serializer.data,
             status=status.HTTP_200_OK,
         )
+
+@method_decorator(csrf_protect, name="dispatch")
+class AdminStaffDetailView(APIView):
+    permission_classes = [IsApprovedUser]
+
+    def patch(self, request, user_id):
+        actor_id = request.user.pk
+        if actor_id == user_id or not can_view_inactive_staff(request.user):
+            raise PermissionDenied("You cannot edit this staff account.")
+
+        with transaction.atomic():
+            managed_department_ids = set()
+            if not request.user.is_superuser:
+                managed_department_ids = set(
+                    _locked_active_admin_memberships(request.user).values_list(
+                        "department_id", flat=True
+                    )
+                )
+
+            locked_users = _lock_staff_mutation_users(actor_id, user_id)
+            actor = locked_users.get(actor_id)
+            if not is_active_approved_user(actor) or (
+                not actor.is_superuser and not managed_department_ids
+            ):
+                raise PermissionDenied("You cannot edit this staff account.")
+
+            user = locked_users.get(user_id)
+            if user is None or user.approval_status != "approved":
+                raise NotFound()
+            if not actor.is_superuser:
+                prefetch_related_objects(
+                    [user],
+                    Prefetch(
+                        "departmentmembership_set",
+                        queryset=DepartmentMembership.objects.select_related("role"),
+                    ),
+                )
+            if not can_edit_staff(actor, user, managed_department_ids):
+                raise PermissionDenied("You cannot edit this staff account.")
+
+            serializer = AdminStaffEditSerializer(user, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            _save_user(serializer)
+
+        return Response({"id": user.pk, **serializer.data})
+
+
+    def delete(self, request, user_id):
+        _require_staff_deletion_access(request.user, user_id)
+        try:
+            with transaction.atomic():
+                users = _lock_staff_mutation_users(request.user.pk, user_id)
+                _require_staff_deletion_access(users.get(request.user.pk), user_id)
+                user = users.get(user_id)
+                if user is None or user.approval_status != "approved":
+                    raise NotFound()
+                blocker = _staff_deletion_role_blocker(user)
+                if blocker:
+                    return Response(blocker, status=status.HTTP_409_CONFLICT)
+
+                target_id = user.pk
+                user.delete()
+                disconnect_user_websockets(target_id)
+        except (ProtectedError, RestrictedError) as exc:
+            return Response(_staff_protected_reference(exc), status=status.HTTP_409_CONFLICT)
+        except IntegrityError as exc:
+            if getattr(exc.__cause__, "sqlstate", None) != "23503":
+                raise
+            return Response(
+                _deletion_blocker(
+                    "concurrent_reference",
+                    "A related record prevented deletion. Check eligibility again.",
+                ),
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _lock_staff_mutation_users(actor_id, target_id):
+    # Keep primary-key order across both operations. The actor's lock must
+    # allow foreign-key checks while another transaction holds the target.
+    users = {}
+    for user_id in sorted((actor_id, target_id)):
+        user = User.objects.select_for_update(no_key=user_id == actor_id).filter(pk=user_id).first()
+        if user is not None:
+            users[user_id] = user
+    return users
+
+
+def _require_staff_deletion_access(actor, user_id):
+    if not can_delete_staff_accounts(actor) or actor.pk == user_id:
+        raise PermissionDenied("You cannot delete this staff account.")
+
+
+def _deletion_blocker(code, message):
+    return {"eligible": False, "code": code, "message": message}
+
+
+def _staff_deletion_role_blocker(user):
+    if user.is_superuser:
+        return _deletion_blocker("superuser", "Superuser accounts cannot be deleted.")
+    if user.departmentmembership_set.filter(role__name="Administrator").exists():
+        return _deletion_blocker(
+            "department_administrator",
+            "Transfer this user's department administration before deleting the account.",
+        )
+    return None
+
+
+def _staff_protected_reference(error):
+    references = (
+        error.protected_objects if isinstance(error, ProtectedError)
+        else error.restricted_objects
+    )
+    models = {obj._meta.label_lower for obj in references}
+    for model, code, label in (
+        ("workflow.case", "protected_case", "case"),
+        ("workflow.task", "protected_task", "task"),
+        ("workflow.blocker", "protected_blocker", "blocker"),
+    ):
+        if model in models:
+            return _deletion_blocker(
+                code, f"This account is referenced by a protected {label} record."
+            )
+    return _deletion_blocker(
+        "protected_reference", "A protected record still references this account."
+    )
+
+
+class AdminStaffDeletionEligibilityView(APIView):
+    permission_classes = [IsApprovedUser]
+
+    def get(self, request, user_id):
+        _require_staff_deletion_access(request.user, user_id)
+        user = get_object_or_404(User, pk=user_id, approval_status="approved")
+        blocker = _staff_deletion_role_blocker(user)
+        if blocker:
+            return Response(blocker)
+        try:
+            Collector(using=user._state.db).collect([user])
+        except (ProtectedError, RestrictedError) as exc:
+            return Response(_staff_protected_reference(exc))
+        return Response({"eligible": True, "code": None, "message": None})
+
 
 @method_decorator(csrf_protect, name="dispatch")
 class DeactivateStaffView(APIView):

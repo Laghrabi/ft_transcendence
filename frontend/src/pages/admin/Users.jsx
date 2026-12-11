@@ -12,6 +12,8 @@ import StatCard from "../../components/common/StatCard";
 import Notifications from "../../components/common/Notifications";
 import StaffDetailsModal from "../../components/users/StaffDetailsModal";
 import StaffActivityModal from "../../components/users/StaffActivityModal";
+import EditUserModal from "../../components/users/EditUserModal";
+import DeleteUserModal from "../../components/users/DeleteUserModal";
 import PendingStaffModal from "../../components/users/PendingStaffModal";
 
 import "../../styles/Common.css";
@@ -52,6 +54,8 @@ function Users() {
     const [analyticsLoading, setAnalyticsLoading] = useState(true);
     const [analyticsError, setAnalyticsError] = useState(null);
     const [currentUser, setCurrentUser] = useState();
+    const [editingStaff, setEditingStaff] = useState(null);
+    const [deletingStaff, setDeletingStaff] = useState(null);
     const [analyticsDenied, setAnalyticsDenied] = useState(false);
     const [analyticsRetry, setAnalyticsRetry] = useState(0);
     const [showNotifications, setShowNotifications] = useState(false);
@@ -657,6 +661,38 @@ function Users() {
                                                             View Staff
                                                         </button>
 
+                                                        {staff.can_edit === true && (
+                                                            <button
+                                                                type="button"
+                                                                className="users-action-option"
+                                                                onClick={() => {
+                                                                    setOpenMenuId(null);
+                                                                    setEditingStaff(staff);
+                                                                }}
+                                                            >
+                                                                <span className="material-symbols-outlined" aria-hidden="true">
+                                                                    edit
+                                                                </span>
+                                                                Edit User
+                                                            </button>
+                                                        )}
+
+                                                        {staff.can_request_delete === true && (
+                                                            <button
+                                                                type="button"
+                                                                className="users-action-option users-action-deactivate"
+                                                                onClick={() => {
+                                                                    setOpenMenuId(null);
+                                                                    setDeletingStaff(staff);
+                                                                }}
+                                                            >
+                                                                <span className="material-symbols-outlined" aria-hidden="true">
+                                                                    delete
+                                                                </span>
+                                                                Delete User
+                                                            </button>
+                                                        )}
+
                                                         {staff.can_activate === true && (
                                                             <button
                                                                 type="button"
@@ -718,6 +754,37 @@ function Users() {
                     )}
                     onClose={closeStaffDetails}
                     getInitials={getInitials}
+                />
+            )}
+
+            {editingStaff !== null && (
+                <EditUserModal
+                    staff={editingStaff}
+                    onClose={() => {
+                        setEditingStaff(null);
+                        document.getElementById(`users-action-trigger-${editingStaff.id}`)?.focus();
+                    }}
+                    onSuccess={() => {
+                        setEditingStaff(null);
+                        setSuccessMessage("Staff account updated successfully.");
+                        refreshStaffDirectory();
+                    }}
+                />
+            )}
+
+            {deletingStaff !== null && (
+                <DeleteUserModal
+                    staff={deletingStaff}
+                    onClose={() => {
+                        setDeletingStaff(null);
+                        document.getElementById(`users-action-trigger-${deletingStaff.id}`)?.focus();
+                    }}
+                    onSuccess={() => {
+                        setDeletingStaff(null);
+                        setSuccessMessage("Staff account deleted successfully.");
+                        refreshStaffDirectory();
+                        document.querySelector(".users-search input")?.focus();
+                    }}
                 />
             )}
 

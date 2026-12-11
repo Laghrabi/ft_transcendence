@@ -66,6 +66,35 @@ def can_manage_department(user, department_id):
 
     return _active_admin_memberships(user, department_id=department_id).exists()
 
+def can_edit_staff(actor, target, managed_department_ids):
+    if (
+        not is_active_approved_user(actor)
+        or actor.pk == target.pk
+        or target.approval_status != "approved"
+    ):
+        return False
+    if actor.is_superuser:
+        return True
+    if target.is_superuser or not managed_department_ids:
+        return False
+
+    memberships = list(target.departmentmembership_set.all())
+    shares_managed_department = False
+    index = 0
+    while index < len(memberships):
+        membership = memberships[index]
+        if membership.role.name == "Administrator":
+            return False
+        if membership.department_id in managed_department_ids:
+            shares_managed_department = True
+        index += 1
+    return shares_managed_department
+
+
+def can_delete_staff_accounts(user):
+    return is_active_approved_user(user) and user.is_superuser
+
+
 def can_view_inactive_staff(user):
     """
     Check whether a user can view approved inactive staff.

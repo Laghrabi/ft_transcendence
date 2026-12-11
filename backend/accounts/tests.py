@@ -3877,6 +3877,8 @@ class StaffListTests(APITestCase):
                 "is_active",
                 "profession",
                 "is_department_admin",
+                "can_edit",
+                "can_request_delete",
                 "can_activate",
                 "can_deactivate",
                 "can_be_department_admin",
